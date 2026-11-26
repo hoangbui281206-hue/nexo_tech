@@ -161,6 +161,12 @@ $router->get(
     'AdminController@products'
 );
 
+// Trang form thêm sản phẩm
+$router->get(
+    '/admin/products/create',
+    'AdminController@createProductForm'
+);
+
 $router->post(
     '/admin/products/create',
     'AdminController@createProduct'

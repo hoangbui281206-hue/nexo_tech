@@ -22,63 +22,68 @@ class Product extends BaseModel
         return $stmt->fetchAll();
     }
 
-    /**
-     * Tìm kiếm và lọc sản phẩm cho khách hàng
-     */
-    public function filter(
-        string $keyword = '',
-        string $stock = '',
-        float $minPrice = 0,
-        float $maxPrice = 0
-    ): array {
-        $sql = "
-            SELECT *
-            FROM products
-            WHERE status = 1
-        ";
+    
+/**
+ * Tìm kiếm và lọc sản phẩm
+ */
+public function filter(
+    string $keyword = '',
+    string $stock = '',
+    ?float $minPrice = null,
+    ?float $maxPrice = null
+): array {
+    $sql = "
+        SELECT *
+        FROM products
+        WHERE status = 1
+    ";
 
-        $params = [];
+    $params = [];
 
-        if ($keyword !== '') {
-            $sql .= "
-                AND name LIKE :keyword
-            ";
-
-            $params['keyword'] =
-                '%' . $keyword . '%';
-        }
-
-        if ($stock === 'in_stock') {
-            $sql .= "
-                AND stock > 0
-            ";
-        }
-
-        if ($minPrice > 0) {
-            $sql .= "
-                AND price >= :min_price
-            ";
-
-            $params['min_price'] = $minPrice;
-        }
-
-        if ($maxPrice > 0) {
-            $sql .= "
-                AND price <= :max_price
-            ";
-
-            $params['max_price'] = $maxPrice;
-        }
-
+    // Tìm kiếm theo tên sản phẩm
+    if ($keyword !== '') {
         $sql .= "
-            ORDER BY id DESC
+            AND name LIKE :keyword
         ";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-
-        return $stmt->fetchAll();
+        $params['keyword'] = '%' . $keyword . '%';
     }
+
+    // Lọc sản phẩm còn hàng
+    if ($stock === 'in_stock') {
+        $sql .= "
+            AND stock > 0
+        ";
+    }
+
+    // Lọc giá thấp nhất
+    if ($minPrice !== null && $minPrice > 0) {
+        $sql .= "
+            AND price >= :min_price
+        ";
+
+        $params['min_price'] = $minPrice;
+    }
+
+    // Lọc giá cao nhất
+    if ($maxPrice !== null && $maxPrice > 0) {
+        $sql .= "
+            AND price <= :max_price
+        ";
+
+        $params['max_price'] = $maxPrice;
+    }
+
+    $sql .= "
+        ORDER BY id DESC
+    ";
+
+    $stmt = $this->db->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchAll();
+}
+
 
     /**
      * Lấy tất cả sản phẩm cho Admin

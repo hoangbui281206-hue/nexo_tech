@@ -94,6 +94,16 @@ class AdminController extends BaseController
     }
 
     /**
+     * Hiển thị form thêm sản phẩm
+     */
+    public function createProductForm(): void
+    {
+        $this->checkAdmin();
+
+        $this->view('admin/products-create');
+    }
+
+    /**
      * Thêm sản phẩm
      */
     public function createProduct(): void
@@ -113,7 +123,7 @@ class AdminController extends BaseController
             $_SESSION['flash'] =
                 'Vui lòng nhập tên, giá và số lượng tồn kho hợp lệ.';
 
-            $this->redirect('/admin/products');
+            $this->redirect('/admin/products/create');
             return;
         }
 
@@ -129,7 +139,7 @@ class AdminController extends BaseController
             $_SESSION['flash'] =
                 'Giá khuyến mãi phải nhỏ hơn giá gốc.';
 
-            $this->redirect('/admin/products');
+            $this->redirect('/admin/products/create');
             return;
         }
 

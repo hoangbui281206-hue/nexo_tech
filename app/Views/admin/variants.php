@@ -40,164 +40,7 @@
             <?php endif; ?>
 
 
-            <!-- FORM THÊM BIẾN THỂ -->
-            <div class="card shadow-sm border-0 mb-4">
-
-                <div class="card-body p-4">
-
-                    <h5 class="fw-bold mb-3">Thêm biến thể mới</h5>
-
-                    <form method="POST"
-                          action="/admin/variants/create"
-                          enctype="multipart/form-data">
-
-                        <div class="row g-3">
-
-                            <!-- SẢN PHẨM -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Sản phẩm</label>
-
-                                <select name="product_id" class="form-select" required>
-                                    <option value="">-- Chọn điện thoại --</option>
-
-                                    <?php foreach ($products as $product): ?>
-                                        <option value="<?= (int) $product['id'] ?>">
-                                            <?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-
-                                </select>
-                            </div>
-
-                            <!-- SKU -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Mã SKU</label>
-
-                                <input type="text"
-                                       name="sku"
-                                       class="form-control"
-                                       placeholder="Ví dụ: IP17-256-BLK"
-                                       maxlength="100"
-                                       required>
-                            </div>
-
-                            <!-- MÀU SẮC -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Màu sắc</label>
-
-                                <input type="text"
-                                       name="color"
-                                       class="form-control"
-                                       placeholder="Ví dụ: Đen, Trắng, Xanh"
-                                       maxlength="100"
-                                       required>
-                            </div>
-
-                            <!-- RAM -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">RAM</label>
-
-                                <select name="ram" class="form-select" required>
-                                    <option value="">-- Chọn RAM --</option>
-                                    <option value="4GB">4GB</option>
-                                    <option value="6GB">6GB</option>
-                                    <option value="8GB">8GB</option>
-                                    <option value="12GB">12GB</option>
-                                    <option value="16GB">16GB</option>
-                                </select>
-                            </div>
-
-                            <!-- DUNG LƯỢNG -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Dung lượng</label>
-
-                                <select name="storage" class="form-select" required>
-                                    <option value="">-- Chọn dung lượng --</option>
-                                    <option value="64GB">64GB</option>
-                                    <option value="128GB">128GB</option>
-                                    <option value="256GB">256GB</option>
-                                    <option value="512GB">512GB</option>
-                                    <option value="1TB">1TB</option>
-                                </select>
-                            </div>
-
-                            <!-- GIÁ BÁN -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Giá bán (VNĐ)</label>
-
-                                <input type="number"
-                                       name="price"
-                                       class="form-control"
-                                       min="1"
-                                       step="1"
-                                       placeholder="Ví dụ: 25000000"
-                                       required>
-                            </div>
-
-                            <!-- GIÁ KHUYẾN MÃI -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Giá khuyến mãi (VNĐ)</label>
-
-                                <input type="number"
-                                       name="sale_price"
-                                       class="form-control"
-                                       min="0"
-                                       step="1"
-                                       placeholder="Để trống nếu không giảm giá">
-                            </div>
-
-                            <!-- TỒN KHO -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Số lượng tồn kho</label>
-
-                                <input type="number"
-                                       name="stock"
-                                       class="form-control"
-                                       min="0"
-                                       step="1"
-                                       value="0"
-                                       required>
-                            </div>
-
-                            <!-- ẢNH -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Ảnh biến thể</label>
-
-                                <input type="file"
-                                       name="image"
-                                       class="form-control"
-                                       accept=".jpg,.jpeg,.png,.webp">
-
-                                <small class="text-muted">
-                                    Chỉ nhận JPG, PNG, WEBP. Dung lượng tối đa 3MB.
-                                </small>
-                            </div>
-
-                            <!-- TRẠNG THÁI -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">Trạng thái</label>
-
-                                <select name="status" class="form-select">
-                                    <option value="1">Đang bán</option>
-                                    <option value="0">Ngừng bán</option>
-                                </select>
-                            </div>
-
-                            <!-- NÚT -->
-                            <div class="col-12 mt-4">
-                                <button type="submit" class="btn btn-warning px-4">
-                                    + Thêm biến thể
-                                </button>
-                            </div>
-
-                        </div>
-
-                    </form>
-
-                </div>
-            </div>
-
-
+            
             <!-- DANH SÁCH BIẾN THỂ -->
             <div class="card shadow-sm border-0">
 
@@ -212,6 +55,12 @@
                         <span class="text-muted">
                             <?= count($variants) ?> biến thể
                         </span>
+
+                        <p>
+                            <a href="/admin/variants/create" class="btn btn-warning">
+                                + Thêm biến thể
+                            </a>
+                        </p>
 
                     </div>
 

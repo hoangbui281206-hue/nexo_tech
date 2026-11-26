@@ -10,24 +10,22 @@ use Throwable;
 
 class AdminVariantController extends BaseController
 {
-    /**
- * Trang quản lý biến thể
- * Bao gồm form thêm và danh sách biến thể
+/**
+ * Trang danh sách biến thể
  */
 public function index(): void
 {
+    $this->requireAdmin();
+
     $variantModel = new ProductVariant();
-    $productModel = new Product();
 
     // Lấy toàn bộ biến thể
     $variants = $variantModel->allAdmin();
 
-    // Lấy danh sách điện thoại để hiển thị trong dropdown
-    $products = $productModel->all();
-
+    // Hiển thị danh sách
     $this->view(
         'admin/variants',
-        compact('variants', 'products')
+        compact('variants')
     );
 }
 
@@ -35,9 +33,22 @@ public function index(): void
  * Mở trang thêm biến thể
  * Form thêm nằm chung trang quản lý biến thể
  */
+/**
+ * Hiển thị trang thêm biến thể
+ */
 public function createForm(): void
 {
-    $this->index();
+    $this->requireAdmin();
+
+    // Lấy danh sách sản phẩm để hiển thị trong dropdown
+    $productModel = new Product();
+    $products = $productModel->all();
+
+    // Hiển thị trang thêm biến thể riêng
+    $this->view(
+        'admin/variants-create',
+        compact('products')
+    );
 }
 
     /**

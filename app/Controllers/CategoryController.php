@@ -114,7 +114,7 @@ public function index(string $slug = ''): void
     public function createForm(): void
     {
         $this->requireAdmin();
-        $this->view('admin/category-form');
+        $this->view('admin/categories-create');
     }
 
     /** Xử lý thêm danh mục */

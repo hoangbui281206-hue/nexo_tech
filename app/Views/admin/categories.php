@@ -33,6 +33,7 @@
                     <p class="text-muted mb-0">
                         Thêm, sửa và quản lý danh mục sản phẩm trên NEXO TECH
                     </p>
+                    
                 </div>
 
             </div>
@@ -56,122 +57,6 @@
 
             <?php endif; ?>
 
-
-            <!-- ==========================================
-                 FORM THÊM DANH MỤC
-            ========================================== -->
-
-            <div class="card shadow-sm border-0 mb-4">
-
-                <div class="card-body p-4">
-
-                    <h5 class="fw-bold mb-3">
-                        Thêm danh mục mới
-                    </h5>
-
-                    <form
-                        method="post"
-                        action="/admin/categories/create"
-                        class="row g-3"
-                    >
-
-                        <!-- TÊN DANH MỤC -->
-                        <div class="col-md-6">
-
-                            <label class="form-label fw-bold">
-                                Tên danh mục
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                name="name"
-                                placeholder="Ví dụ: Điện thoại iPhone"
-                                required
-                            >
-
-                        </div>
-
-                        <!-- SLUG -->
-                        <div class="col-md-6">
-
-                            <label class="form-label fw-bold">
-                                Slug
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                name="slug"
-                                placeholder="Ví dụ: dien-thoai-iphone"
-                                required
-                            >
-
-                            <small class="text-muted">
-                                Slug dùng để tạo đường dẫn cho danh mục.
-                            </small>
-
-                        </div>
-
-                        <!-- MÔ TẢ -->
-                        <div class="col-12">
-
-                            <label class="form-label fw-bold">
-                                Mô tả danh mục
-                            </label>
-
-                            <textarea
-                                class="form-control"
-                                name="description"
-                                rows="4"
-                                placeholder="Nhập mô tả danh mục..."
-                            ></textarea>
-
-                        </div>
-
-                        <!-- TRẠNG THÁI -->
-                        <div class="col-md-4">
-
-                            <label class="form-label fw-bold">
-                                Trạng thái
-                            </label>
-
-                            <select
-                                class="form-select"
-                                name="status"
-                            >
-
-                                <option value="1">
-                                    Đang hoạt động
-                                </option>
-
-                                <option value="0">
-                                    Ngừng hoạt động
-                                </option>
-
-                            </select>
-
-                        </div>
-
-                        <!-- NÚT THÊM -->
-                        <div class="col-12">
-
-                            <button
-                                type="submit"
-                                class="btn btn-warning px-4"
-                            >
-                                + Thêm danh mục
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </div>
-
-            </div>
-
-
             <!-- ==========================================
                  DANH SÁCH DANH MỤC
             ========================================== -->
@@ -189,6 +74,10 @@
                         <span class="text-muted">
                             <?= count($categories) ?> danh mục
                         </span>
+
+                        <a href="/admin/categories/create" class="btn btn-warning">
+                            + Thêm danh mục
+                        </a>
 
                     </div>
 
