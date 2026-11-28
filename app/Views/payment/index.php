@@ -5,11 +5,11 @@
             <div class="card-body p-4 text-center">
 
                 <h2 class="fw-bold mb-2">
-                    Thanh toán MoMo
+                    Thanh toán qua ngân hàng
                 </h2>
 
                 <p class="text-muted">
-                    Quét mã QR bằng ứng dụng MoMo để thanh toán
+                    Quét mã QR bằng ứng dụng ngân hàng để thanh toán
                 </p>
 
                 <div class="alert alert-warning text-start">
@@ -27,12 +27,12 @@
 
                 <!-- QR DEMO -->
                 <div class="border rounded p-3 bg-white mb-3">
-                    <img
-                        src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=NEXO-MOMO-ORDER-<?= (int) $order['id'] ?>"
-                        alt="Mã QR thanh toán MoMo"
+                    
+                        <img src='https://img.vietqr.io/image/VCB-1033797247-compact.svg'
+                        alt="Mã QR thanh toán "
                         class="img-fluid"
                         style="max-width: 260px;"
-                    >
+                    />
                 </div>
 
                 <div class="mb-4">

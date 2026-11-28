@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\BaseController;
+use App\Core\Mailer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -347,6 +348,7 @@ class AdminController extends BaseController
         );
     }
 
+    
     /**
      * Cập nhật trạng thái đơn hàng
      */
@@ -376,17 +378,69 @@ class AdminController extends BaseController
             return;
         }
 
-        $updated = (new Order())->updateStatus(
-            $id,
-            $status
-        );
+        $orderModel = new Order();
 
-        $_SESSION['flash'] = $updated
-            ? 'Đã cập nhật trạng thái đơn hàng.'
-            : 'Không thể cập nhật trạng thái đơn hàng.';
+        // Lấy thông tin đơn hàng trước khi cập nhật
+        $oldOrder = $orderModel->find($id);
+
+        if (!$oldOrder) {
+            $_SESSION['flash'] = 'Không tìm thấy đơn hàng.';
+            $this->redirect('/admin/orders');
+            return;
+        }
+
+        // Lưu trạng thái cũ
+        $oldStatus = $oldOrder['status'];
+
+        // Cập nhật trạng thái mới
+        $updated = $orderModel->updateStatus($id, $status);
+
+        if (!$updated) {
+            $_SESSION['flash'] =
+                'Không thể cập nhật trạng thái đơn hàng.';
+
+            $this->redirect('/admin/orders');
+            return;
+        }
+
+        // Chỉ gửi email khi chuyển từ pending sang confirmed
+        if (
+            $oldStatus === 'pending'
+            && $status === 'confirmed'
+        ) {
+            try {
+                // Lấy danh sách sản phẩm trong đơn hàng
+                $items = $orderModel->getItems($id);
+
+                // Gửi email xác nhận
+                $sent = $this->sendOrderConfirmationEmail(
+                    $oldOrder,
+                    $items
+                );
+
+                $_SESSION['flash'] = $sent
+                    ? 'Đã xác nhận đơn hàng và gửi email cho khách hàng.'
+                    : 'Đã xác nhận đơn hàng nhưng gửi email thất bại.';
+
+            } catch (\Throwable $e) {
+                error_log(
+                    'Lỗi gửi email xác nhận đơn hàng #'
+                    . $id . ': '
+                    . $e->getMessage()
+                );
+
+                $_SESSION['flash'] =
+                    'Đã xác nhận đơn hàng nhưng không thể gửi email.';
+            }
+
+        } else {
+            $_SESSION['flash'] =
+                'Đã cập nhật trạng thái đơn hàng.';
+        }
 
         $this->redirect('/admin/orders');
     }
+
 
     /**
      * Trang quản lý doanh thu
@@ -474,6 +528,257 @@ class AdminController extends BaseController
 
         $this->redirect('/admin/users');
     }
+
+    /**
+     * Gửi email thông báo đơn hàng đã được xác nhận
+     */
+    private function sendOrderConfirmationEmail(
+        array $order,
+        array $items
+    ): bool {
+        $customerEmail = $order['email'] ?? '';
+
+        // Kiểm tra email khách hàng
+        if (
+            !is_string($customerEmail)
+            || !filter_var($customerEmail, FILTER_VALIDATE_EMAIL)
+        ) {
+            error_log(
+                'Email khách hàng không hợp lệ cho đơn hàng #'
+                . $order['id']
+            );
+
+            return false;
+        }
+
+        $safeName = htmlspecialchars(
+            (string) ($order['customer_name'] ?? ''),
+            ENT_QUOTES,
+            'UTF-8'
+        );
+
+        $orderId = (int) $order['id'];
+
+        // Tạo danh sách sản phẩm
+        $productRows = '';
+
+        foreach ($items as $item) {
+            $productName = htmlspecialchars(
+                (string) ($item['product_name'] ?? $item['name'] ?? 'Sản phẩm'),
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+            $price = (float) ($item['price'] ?? 0);
+            $quantity = (int) ($item['quantity'] ?? 0);
+            $subtotal = $price * $quantity;
+
+            $productRows .= '
+                <tr>
+                    <td style="padding:12px;border-bottom:1px solid #eee;">
+                        ' . $productName . '
+                    </td>
+
+                    <td style="padding:12px;text-align:center;border-bottom:1px solid #eee;">
+                        ' . $quantity . '
+                    </td>
+
+                    <td style="padding:12px;text-align:right;border-bottom:1px solid #eee;">
+                        ' . number_format($price, 0, ',', '.') . ' đ
+                    </td>
+
+                    <td style="padding:12px;text-align:right;border-bottom:1px solid #eee;">
+                        ' . number_format($subtotal, 0, ',', '.') . ' đ
+                    </td>
+                </tr>
+            ';
+        }
+
+        $paymentText = ($order['payment_method'] ?? 'cod') === 'online'
+            ? 'Thanh toán trực tuyến'
+            : 'Thanh toán khi nhận hàng (COD)';
+
+        $paymentText = htmlspecialchars(
+            $paymentText,
+            ENT_QUOTES,
+            'UTF-8'
+        );
+        $safePhone = htmlspecialchars(
+            (string) ($order['phone'] ?? ''),
+            ENT_QUOTES,
+            'UTF-8'
+        );
+
+        $safeAddress = htmlspecialchars(
+            (string) ($order['address'] ?? ''),
+            ENT_QUOTES,
+            'UTF-8'
+        );
+
+        $subject = 'Đơn hàng #' . $orderId
+            . ' đã được xác nhận - NEXO TECH STORE';
+
+        $body = '
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+            <meta charset="UTF-8">
+            <title>Đơn hàng đã được xác nhận</title>
+        </head>
+
+        <body style="
+            margin:0;
+            padding:20px;
+            background:#f4f4f4;
+            font-family:Arial,sans-serif;
+            color:#333;
+        ">
+
+            <div style="
+                max-width:700px;
+                margin:0 auto;
+                padding:25px;
+                background:#fff;
+                border-radius:10px;
+            ">
+
+                <div style="
+                    padding:15px;
+                    text-align:center;
+                    background:#222831;
+                    border-radius:8px;
+                ">
+                    <h1 style="color:#fff;margin:0;">
+                        NEXO TECH STORE
+                    </h1>
+                </div>
+
+                <h2 style="color:#16a34a;">
+                    Đơn hàng đã được xác nhận!
+                </h2>
+
+                <p>
+                    Xin chào <strong>' . $safeName . '</strong>,
+                </p>
+
+                <p>
+                    Tin vui! Đơn hàng của bạn đã được Admin xác nhận.
+                    Chúng tôi sẽ sớm tiến hành xử lý đơn hàng.
+                </p>
+
+                <div style="
+                    padding:15px;
+                    background:#f8f8f8;
+                    border-radius:8px;
+                    margin:20px 0;
+                ">
+
+                    <h3 style="color:#16a34a;">
+                        Mã đơn hàng: #' . $orderId . '
+                    </h3>
+
+                    <p>
+                        <strong>Người nhận:</strong>
+                        ' . $safeName . '
+                    </p>
+
+                    <p>
+                        <strong>Số điện thoại:</strong>
+                        ' . $safePhone . '
+                    </p>
+
+                    <p>
+                        <strong>Địa chỉ:</strong>
+                        ' . $safeAddress . '
+                    </p>
+
+                    <p>
+                        <strong>Thanh toán:</strong>
+                        ' . $paymentText . '
+                    </p>
+
+                    <p>
+                        <strong>Trạng thái:</strong>
+                        Đã xác nhận
+                    </p>
+
+                </div>
+
+                <h3>Chi tiết sản phẩm</h3>
+
+                <table style="
+                    width:100%;
+                    border-collapse:collapse;
+                ">
+
+                    <thead>
+                        <tr style="background:#f0f0f0;">
+                            <th style="padding:12px;text-align:left;">
+                                Sản phẩm
+                            </th>
+
+                            <th style="padding:12px;">
+                                SL
+                            </th>
+
+                            <th style="padding:12px;text-align:right;">
+                                Đơn giá
+                            </th>
+
+                            <th style="padding:12px;text-align:right;">
+                                Thành tiền
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ' . $productRows . '
+                    </tbody>
+
+                </table>
+
+                <div style="text-align:right;margin-top:25px;">
+                    <h2 style="color:#e91e63;">
+                        Tổng tiền:
+                        ' . number_format(
+                            (float) $order['total'],
+                            0,
+                            ',',
+                            '.'
+                        ) . ' đ
+                    </h2>
+                </div>
+
+                <hr style="border:0;border-top:1px solid #eee;">
+
+                <p>
+                    Cảm ơn bạn đã tin tưởng và mua sắm tại
+                    <strong>NEXO TECH STORE</strong>.
+                </p>
+
+                <div style="
+                    margin-top:25px;
+                    text-align:center;
+                    color:#888;
+                    font-size:13px;
+                ">
+                    © NEXO TECH STORE
+                </div>
+
+            </div>
+
+        </body>
+        </html>
+        ';
+
+        return Mailer::send(
+            $customerEmail,
+            (string) ($order['customer_name'] ?? ''),
+            $subject,
+            $body
+        );
+    }
+
 
     /**
      * Chuyển giá tiền từ form sang số.

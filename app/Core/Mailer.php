@@ -73,27 +73,7 @@ class Mailer
             return true;
 
         } catch (\Throwable $e) {
-
-            error_log(
-                '========== PHPMailer ERROR =========='
-            );
-
-            error_log(
-                'Message: ' . $e->getMessage()
-            );
-
-            error_log(
-                'File: ' . $e->getFile()
-            );
-
-            error_log(
-                'Line: ' . $e->getLine()
-            );
-
-            error_log(
-                '====================================='
-            );
-
+            error_log('PHPMailer ERROR: ' . $e->getMessage());
             return false;
         }
     }

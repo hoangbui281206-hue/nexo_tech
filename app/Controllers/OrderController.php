@@ -8,6 +8,8 @@ use App\Core\BaseController;
 use App\Core\Mailer;
 use App\Models\Order;
 
+// Mailer::send
+
 class OrderController extends BaseController
 {
     /**
