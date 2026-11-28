@@ -8,7 +8,7 @@ use App\Core\BaseModel;
 class ProductVariant extends BaseModel
 {
     /**
-     * Lấy các biến thể đang hoạt động của sản phẩm
+     * Lấy các biến thể đang hoạt động của một sản phẩm
      */
     public function allByProduct(int $productId): array
     {
@@ -17,7 +17,7 @@ class ProductVariant extends BaseModel
              FROM product_variants
              WHERE product_id = :product_id
              AND status = 1
-             ORDER BY id DESC"
+             ORDER BY id ASC"
         );
 
         $stmt->execute([
@@ -28,8 +28,7 @@ class ProductVariant extends BaseModel
     }
 
     /**
-     * Lấy tất cả biến thể của sản phẩm dành cho Admin
-     * Bao gồm cả biến thể đang bán và ngừng bán
+     * Lấy tất cả biến thể của một sản phẩm dành cho Admin
      */
     public function allAdminByProduct(int $productId): array
     {
@@ -89,6 +88,32 @@ class ProductVariant extends BaseModel
     }
 
     /**
+     * Tìm biến thể đang hoạt động thuộc một sản phẩm
+     */
+    public function findByProduct(
+        int $variantId,
+        int $productId
+    ): ?array {
+        $stmt = $this->db->prepare(
+            "SELECT *
+             FROM product_variants
+             WHERE id = :variant_id
+             AND product_id = :product_id
+             AND status = 1
+             LIMIT 1"
+        );
+
+        $stmt->execute([
+            'variant_id' => $variantId,
+            'product_id' => $productId
+        ]);
+
+        $variant = $stmt->fetch();
+
+        return $variant ?: null;
+    }
+
+    /**
      * Thêm biến thể mới
      */
     public function create(array $data): bool
@@ -97,27 +122,23 @@ class ProductVariant extends BaseModel
             INSERT INTO product_variants
             (
                 product_id,
-                sku,
                 color,
                 ram,
                 storage,
                 price,
                 sale_price,
                 stock,
-                image,
                 status
             )
             VALUES
             (
                 :product_id,
-                :sku,
                 :color,
                 :ram,
                 :storage,
                 :price,
                 :sale_price,
                 :stock,
-                :image,
                 :status
             )
         ";
@@ -126,14 +147,12 @@ class ProductVariant extends BaseModel
 
         return $stmt->execute([
             'product_id' => (int) $data['product_id'],
-            'sku' => trim($data['sku']),
             'color' => trim($data['color']),
             'ram' => trim($data['ram']),
             'storage' => trim($data['storage']),
             'price' => $data['price'],
             'sale_price' => $data['sale_price'] ?? null,
             'stock' => (int) ($data['stock'] ?? 0),
-            'image' => $data['image'] ?? null,
             'status' => (int) ($data['status'] ?? 1)
         ]);
     }
@@ -141,19 +160,19 @@ class ProductVariant extends BaseModel
     /**
      * Cập nhật biến thể
      */
-    public function update(int $id, array $data): bool
-    {
+    public function update(
+        int $id,
+        array $data
+    ): bool {
         $sql = "
             UPDATE product_variants
             SET
-                sku = :sku,
                 color = :color,
                 ram = :ram,
                 storage = :storage,
                 price = :price,
                 sale_price = :sale_price,
                 stock = :stock,
-                image = :image,
                 status = :status
             WHERE id = :id
         ";
@@ -162,14 +181,12 @@ class ProductVariant extends BaseModel
 
         return $stmt->execute([
             'id' => $id,
-            'sku' => trim($data['sku']),
             'color' => trim($data['color']),
             'ram' => trim($data['ram']),
             'storage' => trim($data['storage']),
             'price' => $data['price'],
             'sale_price' => $data['sale_price'] ?? null,
             'stock' => (int) ($data['stock'] ?? 0),
-            'image' => $data['image'] ?? null,
             'status' => (int) ($data['status'] ?? 1)
         ]);
     }
@@ -187,5 +204,23 @@ class ProductVariant extends BaseModel
         return $stmt->execute([
             'id' => $id
         ]);
+    }
+
+    /**
+     * Đếm số biến thể của sản phẩm
+     */
+    public function countByProduct(int $productId): int
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM product_variants
+             WHERE product_id = :product_id"
+        );
+
+        $stmt->execute([
+            'product_id' => $productId
+        ]);
+
+        return (int) $stmt->fetchColumn();
     }
 }

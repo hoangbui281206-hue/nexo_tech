@@ -73,7 +73,6 @@
                                     <th class="text-center">STT</th>
                                     <th>Ảnh</th>
                                     <th>Sản phẩm</th>
-                                    <th>SKU</th>
                                     <th>Màu sắc</th>
                                     <th>RAM</th>
                                     <th>Dung lượng</th>
@@ -115,11 +114,6 @@
                                                 <?= htmlspecialchars($variant['product_name'] ?? 'Không xác định', ENT_QUOTES, 'UTF-8') ?>
                                             </td>
 
-                                            <td>
-                                                <span class="text-muted small">
-                                                    <?= htmlspecialchars($variant['sku'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-                                                </span>
-                                            </td>
 
                                             <td>
                                                 <?= htmlspecialchars($variant['color'] ?? '', ENT_QUOTES, 'UTF-8') ?>

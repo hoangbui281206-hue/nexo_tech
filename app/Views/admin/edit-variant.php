@@ -71,20 +71,6 @@
                         </select>
                     </div>
 
-                    <!-- SKU -->
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">
-                            Mã SKU
-                        </label>
-
-                        <input
-                            type="text"
-                            name="sku"
-                            class="form-control"
-                            value="<?= htmlspecialchars($variant['sku'] ?? '') ?>"
-                            required
-                        >
-                    </div>
 
                     <!-- MÀU SẮC -->
                     <div class="mb-3">

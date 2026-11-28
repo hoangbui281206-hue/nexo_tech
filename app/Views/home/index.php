@@ -203,6 +203,7 @@
                             href="/products/<?= (int) $product['id'] ?>"
                         >
                             Xem chi tiết
+                            
                         </a>
 
                     </div>

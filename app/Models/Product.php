@@ -8,7 +8,7 @@ use App\Core\BaseModel;
 class Product extends BaseModel
 {
     /**
-     * Lấy sản phẩm đang hoạt động
+     * Lấy tất cả sản phẩm đang hoạt động
      */
     public function all(): array
     {
@@ -22,71 +22,70 @@ class Product extends BaseModel
         return $stmt->fetchAll();
     }
 
-    
-/**
- * Tìm kiếm và lọc sản phẩm
- */
-public function filter(
-    string $keyword = '',
-    string $stock = '',
-    ?float $minPrice = null,
-    ?float $maxPrice = null
-): array {
-    $sql = "
-        SELECT *
-        FROM products
-        WHERE status = 1
-    ";
-
-    $params = [];
-
-    // Tìm kiếm theo tên sản phẩm
-    if ($keyword !== '') {
-        $sql .= "
-            AND name LIKE :keyword
+    /**
+     * Tìm kiếm và lọc sản phẩm
+     */
+    public function filter(
+        string $keyword = '',
+        string $stock = '',
+        ?float $minPrice = null,
+        ?float $maxPrice = null
+    ): array {
+        $sql = "
+            SELECT *
+            FROM products
+            WHERE status = 1
         ";
 
-        $params['keyword'] = '%' . $keyword . '%';
-    }
+        $params = [];
 
-    // Lọc sản phẩm còn hàng
-    if ($stock === 'in_stock') {
+        // Tìm kiếm theo tên
+        if ($keyword !== '') {
+            $sql .= "
+                AND name LIKE :keyword
+            ";
+
+            $params['keyword'] = '%' . $keyword . '%';
+        }
+
+        // Lọc sản phẩm còn hàng
+        if ($stock === 'in_stock') {
+            $sql .= "
+                AND stock > 0
+            ";
+        }
+
+        // Lọc giá thấp nhất
+        if ($minPrice !== null && $minPrice > 0) {
+            $sql .= "
+                AND price >= :min_price
+            ";
+
+            $params['min_price'] = $minPrice;
+        }
+
+        // Lọc giá cao nhất
+        if ($maxPrice !== null && $maxPrice > 0) {
+            $sql .= "
+                AND price <= :max_price
+            ";
+
+            $params['max_price'] = $maxPrice;
+        }
+
         $sql .= "
-            AND stock > 0
-        ";
-    }
-
-    // Lọc giá thấp nhất
-    if ($minPrice !== null && $minPrice > 0) {
-        $sql .= "
-            AND price >= :min_price
+            ORDER BY id DESC
         ";
 
-        $params['min_price'] = $minPrice;
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
     }
-
-    // Lọc giá cao nhất
-    if ($maxPrice !== null && $maxPrice > 0) {
-        $sql .= "
-            AND price <= :max_price
-        ";
-
-        $params['max_price'] = $maxPrice;
-    }
-
-    $sql .= "
-        ORDER BY id DESC
-    ";
-
-    $stmt = $this->db->prepare($sql);
-    $stmt->execute($params);
-
-    return $stmt->fetchAll();
-}
-
 
     /**
-     * Lấy tất cả sản phẩm cho Admin
+     * Lấy tất cả sản phẩm dành cho Admin
      */
     public function allAdmin(): array
     {
@@ -100,7 +99,7 @@ public function filter(
     }
 
     /**
-     * Tìm sản phẩm cho khách hàng
+     * Tìm sản phẩm dành cho khách hàng
      */
     public function find(int $id): ?array
     {
@@ -122,7 +121,7 @@ public function filter(
     }
 
     /**
-     * Tìm sản phẩm cho Admin
+     * Tìm sản phẩm dành cho Admin
      */
     public function findAdmin(int $id): ?array
     {
@@ -155,6 +154,7 @@ public function filter(
                 sale_price,
                 image,
                 description,
+                specifications,
                 stock,
                 status
             )
@@ -165,6 +165,7 @@ public function filter(
                 :sale_price,
                 :image,
                 :description,
+                :specifications,
                 :stock,
                 :status
             )
@@ -178,18 +179,17 @@ public function filter(
             'sale_price' => $data['sale_price'] ?? null,
             'image' => $data['image'] ?? '',
             'description' => $data['description'] ?? '',
-            'stock' => $data['stock'],
-            'status' => $data['status'] ?? 1
+            'specifications' => $data['specifications'] ?? '',
+            'stock' => (int) $data['stock'],
+            'status' => (int) ($data['status'] ?? 1)
         ]);
     }
 
     /**
      * Cập nhật sản phẩm
      */
-    public function update(
-        int $id,
-        array $data
-    ): bool {
+    public function update(int $id, array $data): bool
+    {
         $sql = "
             UPDATE products
             SET
@@ -198,6 +198,7 @@ public function filter(
                 sale_price = :sale_price,
                 image = :image,
                 description = :description,
+                specifications = :specifications,
                 stock = :stock,
                 status = :status
             WHERE id = :id
@@ -212,28 +213,14 @@ public function filter(
             'sale_price' => $data['sale_price'] ?? null,
             'image' => $data['image'] ?? '',
             'description' => $data['description'] ?? '',
-            'stock' => $data['stock'],
-            'status' => $data['status'] ?? 1
+            'specifications' => $data['specifications'] ?? '',
+            'stock' => (int) $data['stock'],
+            'status' => (int) ($data['status'] ?? 1)
         ]);
     }
 
     /**
-     * Xóa sản phẩm
-     */
-    public function delete(int $id): bool
-    {
-        $stmt = $this->db->prepare(
-            "DELETE FROM products
-             WHERE id = :id"
-        );
-
-        return $stmt->execute([
-            'id' => $id
-        ]);
-    }
-
-    /**
-     * Tìm kiếm cho Admin
+     * Tìm kiếm sản phẩm dành cho Admin
      */
     public function search(string $keyword): array
     {
@@ -252,7 +239,7 @@ public function filter(
     }
 
     /**
-     * Đếm sản phẩm
+     * Đếm tổng số sản phẩm
      */
     public function count(): int
     {

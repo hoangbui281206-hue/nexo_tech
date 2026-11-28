@@ -150,6 +150,7 @@ class AdminController extends BaseController
                 'sale_price' => $salePrice,
                 'image' => trim($_POST['image'] ?? ''),
                 'description' => trim($_POST['description'] ?? ''),
+                'specifications' => trim($_POST['specifications'] ?? ''),
                 'stock' => $stock,
                 'status' => (int) ($_POST['status'] ?? 1)
             ]);
@@ -247,6 +248,7 @@ class AdminController extends BaseController
                 'sale_price' => $salePrice,
                 'image' => trim($_POST['image'] ?? ''),
                 'description' => trim($_POST['description'] ?? ''),
+                'specifications' => trim($_POST['specifications'] ?? ''),
                 'stock' => $stock,
                 'status' => (int) ($_POST['status'] ?? 1)
             ]);
