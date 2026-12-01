@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 namespace App\Controllers;
@@ -10,52 +9,17 @@ use App\Models\Order;
 class PaymentController extends BaseController
 {
     /**
-     * Hiển thị trang thanh toán MoMo
+     * Hiển thị trang thanh toán VietQR
      */
     public function index(string $id): void
     {
         $this->requireLogin();
 
-        $orderModel = new Order();
-        $order = $orderModel->find((int) $id);
-
-        if (!$order) {
-            $_SESSION['flash'] = 'Không tìm thấy đơn hàng.';
-            $this->redirect('/');
-            return;
-        }
-
-        // Chỉ chủ đơn hàng được phép thanh toán
-        if ((int) $order['user_id'] !== (int) $_SESSION['user']['id']) {
-            $_SESSION['flash'] = 'Bạn không có quyền thanh toán đơn hàng này.';
-            $this->redirect('/');
-            return;
-        }
-
-        // Không thanh toán lại đơn đã thanh toán
-        if (($order['payment_status'] ?? 'unpaid') === 'paid') {
-            $_SESSION['flash'] = 'Đơn hàng này đã được thanh toán.';
-            $this->redirect('/');
-            return;
-        }
-
-        $this->view('payment/index', [
-            'order' => $order
-        ]);
-    }
-
-    /**
-     * Xác nhận thanh toán demo
-     */
-    public function confirm(): void
-    {
-        $this->requireLogin();
-
-        $orderId = (int) ($_POST['order_id'] ?? 0);
+        $orderId = (int) $id;
 
         if ($orderId <= 0) {
             $_SESSION['flash'] = 'Mã đơn hàng không hợp lệ.';
-            $this->redirect('/');
+            $this->redirect('/my-orders');
             return;
         }
 
@@ -64,48 +28,84 @@ class PaymentController extends BaseController
 
         if (!$order) {
             $_SESSION['flash'] = 'Không tìm thấy đơn hàng.';
-            $this->redirect('/');
+            $this->redirect('/my-orders');
             return;
         }
 
-        // Kiểm tra chủ sở hữu đơn hàng
+        // Chỉ chủ đơn hàng được xem QR
         if ((int) $order['user_id'] !== (int) $_SESSION['user']['id']) {
-            $_SESSION['flash'] = 'Bạn không có quyền thực hiện thao tác này.';
-            $this->redirect('/');
+            $_SESSION['flash'] = 'Bạn không có quyền thanh toán đơn hàng này.';
+            $this->redirect('/my-orders');
             return;
         }
 
-        // Không cập nhật lại đơn đã thanh toán
+        // Không tạo QR cho đơn đã hủy
+        if ($order['status'] === 'cancelled') {
+            $_SESSION['flash'] = 'Đơn hàng đã bị hủy.';
+            $this->redirect('/my-orders');
+            return;
+        }
+
+        // Đơn đã thanh toán thì không cần tạo QR nữa
         if (($order['payment_status'] ?? 'unpaid') === 'paid') {
             $_SESSION['flash'] = 'Đơn hàng này đã được thanh toán.';
-            $this->redirect('/');
+            $this->redirect('/my-orders');
             return;
         }
 
-        try {
-            $transactionId = 'MOMO-DEMO-' . date('YmdHis') . '-' . $orderId;
-
-            $stmt = $orderModel->getConnection()->prepare(
-                "UPDATE orders
-                 SET payment_status = 'paid',
-                     transaction_id = :transaction_id,
-                     status = 'confirmed'
-                 WHERE id = :id"
-            );
-
-            $stmt->execute([
-                'transaction_id' => $transactionId,
-                'id' => $orderId
-            ]);
-
-            $_SESSION['flash'] =
-                'Thanh toán MoMo thành công! Đơn hàng đã được xác nhận.';
-
-        } catch (\Throwable $e) {
-            $_SESSION['flash'] =
-                'Không thể cập nhật thanh toán: ' . $e->getMessage();
+        // Chỉ cho thanh toán đơn đang chờ xử lý
+        if ($order['status'] !== 'pending') {
+            $_SESSION['flash'] = 'Đơn hàng hiện không thể thanh toán.';
+            $this->redirect('/my-orders');
+            return;
         }
 
-        $this->redirect('/');
+        // Đọc cấu hình từ .env
+        $bankId = $_ENV['VIETQR_BANK_ID']
+            ?? getenv('VIETQR_BANK_ID')
+            ?: '';
+
+        $accountNo = $_ENV['VIETQR_ACCOUNT_NO']
+            ?? getenv('VIETQR_ACCOUNT_NO')
+            ?: '';
+
+        $accountName = $_ENV['VIETQR_ACCOUNT_NAME']
+            ?? getenv('VIETQR_ACCOUNT_NAME')
+            ?: '';
+
+        if ($bankId === '' || $accountNo === '' || $accountName === '') {
+            $_SESSION['flash'] = 'Chưa cấu hình thông tin tài khoản VietQR.';
+            $this->redirect('/my-orders');
+            return;
+        }
+
+        // Lấy số tiền trực tiếp từ đơn hàng trong database
+        $amount = (int) round((float) $order['total']);
+
+        if ($amount <= 0) {
+            $_SESSION['flash'] = 'Số tiền đơn hàng không hợp lệ.';
+            $this->redirect('/my-orders');
+            return;
+        }
+
+        // Nội dung chuyển khoản riêng cho từng đơn
+        $transferContent = 'NEXO' . $orderId;
+
+        // Tạo đường dẫn QR VietQR động
+        $qrUrl = 'https://img.vietqr.io/image/'
+            . rawurlencode($bankId)
+            . '-'
+            . rawurlencode($accountNo)
+            . '-compact2.png'
+            . '?amount=' . $amount
+            . '&addInfo=' . rawurlencode($transferContent)
+            . '&accountName=' . rawurlencode($accountName);
+
+        $this->view('payment/index', [
+            'order' => $order,
+            'qrUrl' => $qrUrl,
+            'transferContent' => $transferContent,
+            'accountName' => $accountName
+        ]);
     }
 }

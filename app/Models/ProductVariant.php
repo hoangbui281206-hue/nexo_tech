@@ -67,6 +67,40 @@ class ProductVariant extends BaseModel
     }
 
     /**
+     * Tìm kiếm biến thể dành cho Admin
+     */
+    public function searchAdmin(string $keyword): array
+    {
+        $sql = "
+            SELECT
+                pv.*,
+                p.name AS product_name
+            FROM product_variants pv
+            LEFT JOIN products p
+                ON pv.product_id = p.id
+            WHERE
+                p.name LIKE :product_name
+                OR pv.color LIKE :color
+                OR pv.ram LIKE :ram
+                OR pv.storage LIKE :storage
+            ORDER BY pv.id DESC
+        ";
+
+        $search = '%' . trim($keyword) . '%';
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            'product_name' => $search,
+            'color' => $search,
+            'ram' => $search,
+            'storage' => $search
+        ]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
      * Tìm biến thể theo ID
      */
     public function find(int $id): ?array

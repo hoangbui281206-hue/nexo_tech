@@ -407,6 +407,32 @@ class Order extends BaseModel
     }
 
     /**
+     * Admin xác nhận đã nhận được thanh toán VietQR
+     */
+    public function confirmPayment(int $id): bool
+    {
+        if ($id <= 0) {
+            return false;
+        }
+
+        $stmt = $this->db->prepare(
+            "UPDATE orders
+            SET payment_status = 'paid'
+            WHERE id = :id
+            AND payment_method = 'online'
+            AND payment_status = 'unpaid'
+            AND status = 'pending'"
+        );
+
+        $stmt->execute([
+            'id' => $id
+        ]);
+
+        // Chỉ thành công khi có đúng 1 đơn được cập nhật
+        return $stmt->rowCount() === 1;
+    }
+
+    /**
      * Cập nhật trạng thái đơn hàng
      */
     public function updateStatus(
