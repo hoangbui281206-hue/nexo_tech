@@ -27,21 +27,28 @@
 <body>
 
 <!-- ==========================================
-     NAVBAR
+     NAVBAR NEXO TECH
 ========================================== -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow">
 
     <div class="container">
 
-        <!-- Logo -->
-        <a
-            class="navbar-brand fw-bold"
-            href="/"
-        >
-            NEXO TECH
+        <!-- LOGO -->
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2"
+           href="/">
+
+            <span class="text-info fs-3">
+                <i class="bi bi-phone"></i>
+            </span>
+
+            <span class="fs-4">
+                NEXO <span class="text-info">TECH</span>
+            </span>
+
         </a>
 
-        <!-- Nút menu trên điện thoại -->
+        <!-- MOBILE BUTTON -->
         <button
             class="navbar-toggler"
             type="button"
@@ -49,129 +56,152 @@
             data-bs-target="#nav"
             aria-controls="nav"
             aria-expanded="false"
-            aria-label="Mở menu"
-        >
+            aria-label="Mở menu">
+
             <span class="navbar-toggler-icon"></span>
+
         </button>
 
-        <!-- Menu -->
-        <div
-            class="collapse navbar-collapse"
-            id="nav"
-        >
+        <!-- MENU -->
+        <div class="collapse navbar-collapse" id="nav">
 
-            <ul class="navbar-nav ms-auto align-items-lg-center">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
 
-                <!-- Sản phẩm -->
+                <!-- TRANG CHỦ -->
                 <li class="nav-item">
-                    <a
-                        class="nav-link"
-                        href="/products"
-                    >
+                    <a class="nav-link" href="/">
+                        <i class="bi bi-house-door me-1"></i>
+                        Trang chủ
+                    </a>
+                </li>
+
+                <!-- SẢN PHẨM -->
+                <li class="nav-item">
+                    <a class="nav-link" href="/products">
+                        <i class="bi bi-phone me-1"></i>
                         Điện thoại
                     </a>
                 </li>
 
-                <!-- Danh mục -->
+                <!-- DANH MỤC -->
                 <li class="nav-item">
                     <a class="nav-link" href="/categories">
+                        <i class="bi bi-grid me-1"></i>
                         Danh mục
                     </a>
                 </li>
 
-                <!-- Giỏ hàng -->
+                <!-- GIỎ HÀNG -->
                 <li class="nav-item">
-                    <a
-                        class="nav-link"
-                        href="/cart"
-                    >
+
+                    <a class="nav-link position-relative" href="/cart">
+
+                        <i class="bi bi-cart3 me-1"></i>
                         Giỏ hàng
-                        (<?= array_sum(
+
+                        <?php
+                        $cartCount = array_sum(
                             array_column(
                                 $_SESSION['cart'] ?? [],
                                 'quantity'
                             )
-                        ) ?>)
+                        );
+                        ?>
+
+                        <?php if ($cartCount > 0): ?>
+                            <span class="badge rounded-pill bg-danger ms-1">
+                                <?= $cartCount ?>
+                            </span>
+                        <?php endif; ?>
+
                     </a>
+
                 </li>
 
                 <?php if (!empty($_SESSION['user'])): ?>
 
-                    <!-- Đơn hàng của tôi -->
+                    <!-- ĐƠN HÀNG -->
                     <li class="nav-item">
-                        <a
-                            class="nav-link"
-                            href="/my-orders"
-                        >
-                            📦 Đơn hàng của tôi
+                        <a class="nav-link" href="/my-orders">
+                            <i class="bi bi-box-seam me-1"></i>
+                            Đơn hàng
                         </a>
                     </li>
 
-                    <!-- Tên người dùng -->
+                    <!-- USER -->
                     <li class="nav-item">
-                        <span class="nav-link">
-                            Xin chào,
+
+                        <span class="nav-link text-info fw-semibold">
+
+                            <i class="bi bi-person-circle me-1"></i>
+
                             <?= htmlspecialchars(
                                 $_SESSION['user']['name'] ?? 'Khách hàng'
                             ) ?>
+
                         </span>
+
                     </li>
 
-                    <!-- Menu Admin -->
+                    <!-- ADMIN -->
                     <?php if (
-                        ($_SESSION['user']['role'] ?? '')
-                        === 'admin'
+                        ($_SESSION['user']['role'] ?? '') === 'admin'
                     ): ?>
 
                         <li class="nav-item">
-                            <a
-                                class="nav-link"
-                                href="/admin"
-                            >
+
+                            <a class="btn btn-outline-info btn-sm px-3"
+                               href="/admin">
+
+                                <i class="bi bi-speedometer2 me-1"></i>
                                 Quản trị
+
                             </a>
+
                         </li>
 
                     <?php endif; ?>
 
-                    <!-- Đăng xuất -->
+                    <!-- LOGOUT -->
                     <li class="nav-item ms-lg-2">
 
-                        <form
-                            method="post"
-                            action="/logout"
-                            class="m-0"
-                        >
-                            <button
-                                type="submit"
-                                class="btn btn-outline-light btn-sm"
-                            >
+                        <form method="post" action="/logout" class="m-0">
+
+                            <button type="submit"
+                                    class="btn btn-outline-light btn-sm px-3">
+
+                                <i class="bi bi-box-arrow-right me-1"></i>
                                 Đăng xuất
+
                             </button>
+
                         </form>
 
                     </li>
 
                 <?php else: ?>
 
-                    <!-- Đăng nhập -->
+                    <!-- LOGIN -->
                     <li class="nav-item">
-                        <a
-                            class="nav-link"
-                            href="/login"
-                        >
+
+                        <a class="nav-link" href="/login">
+                            <i class="bi bi-person me-1"></i>
                             Đăng nhập
                         </a>
+
                     </li>
 
-                    <!-- Đăng ký -->
-                    <li class="nav-item">
-                        <a
-                            class="btn btn-warning btn-sm ms-lg-2"
-                            href="/register"
-                        >
+                    <!-- REGISTER -->
+                    <li class="nav-item ms-lg-2">
+
+                        <a class="btn btn-warning btn-sm fw-semibold px-3"
+                           href="/register">
+
+                            <i class="bi bi-person-plus me-1"></i>
                             Đăng ký
+
                         </a>
+
                     </li>
 
                 <?php endif; ?>
