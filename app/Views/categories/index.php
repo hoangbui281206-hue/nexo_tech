@@ -1,11 +1,20 @@
 
+<?php
+$e = fn($value) => htmlspecialchars(
+    (string) $value,
+    ENT_QUOTES,
+    'UTF-8'
+);
+?>
+
 <div class="container py-5">
 
     <!-- HEADER -->
     <div class="category-heading text-center mb-5">
 
         <span class="category-label">
-            <i class="bi bi-grid"></i> KHÁM PHÁ NEXO TECH
+            <i class="bi bi-grid"></i>
+            KHÁM PHÁ NEXO TECH
         </span>
 
         <h2 class="fw-bold mt-3 mb-2">
@@ -27,44 +36,59 @@
 
             <?php foreach ($categories as $index => $category): ?>
 
+                <?php
+                $image = !empty($category['image'])
+                    ? $category['image']
+                    : '/assets/images/products/default-phone.png';
+                ?>
+
                 <div class="col-6 col-md-4 col-lg-3">
 
                     <a
-                        href="/categories/<?= htmlspecialchars($category['slug']) ?>"
+                        href="/categories/<?= $e($category['slug']) ?>"
                         class="category-item text-decoration-none"
                     >
 
                         <div class="category-card h-100">
 
-                            <div class="category-card-top">
-
-                                <div class="category-icon">
-                                    <i class="bi bi-phone"></i>
-                                </div>
+                            <!-- IMAGE -->
+                            <div class="category-image">
 
                                 <span class="category-number">
                                     <?= str_pad($index + 1, 2, '0', STR_PAD_LEFT) ?>
                                 </span>
 
+                                <img
+                                    src="<?= $e($image) ?>"
+                                    alt="<?= $e($category['name']) ?>"
+                                    onerror="this.src='/assets/images/products/default-phone.png'"
+                                >
+
+                                <div class="category-image-overlay">
+                                    <i class="bi bi-arrow-up-right"></i>
+                                </div>
+
                             </div>
 
+                            <!-- CONTENT -->
                             <div class="category-content">
 
                                 <h5>
-                                    <?= htmlspecialchars($category['name']) ?>
+                                    <?= $e($category['name']) ?>
                                 </h5>
 
                                 <p>
-                                    <?= htmlspecialchars($category['description'] ?? '') ?>
+                                    <?= $e($category['description'] ?? '') ?>
                                 </p>
 
                             </div>
 
+                            <!-- FOOTER -->
                             <div class="category-footer">
 
                                 <span>Khám phá ngay</span>
 
-                                <i class="bi bi-arrow-up-right"></i>
+                                <i class="bi bi-arrow-right"></i>
 
                             </div>
 
@@ -81,9 +105,15 @@
             <div class="col-12">
 
                 <div class="empty-category">
+
                     <i class="bi bi-inbox"></i>
+
                     <h5>Chưa có danh mục sản phẩm</h5>
-                    <p>Hiện tại chưa có danh mục nào được cập nhật.</p>
+
+                    <p>
+                        Hiện tại chưa có danh mục nào được cập nhật.
+                    </p>
+
                 </div>
 
             </div>
@@ -95,6 +125,11 @@
 </div>
 
 <style>
+
+/* =====================================
+   CATEGORY HEADER
+===================================== */
+
 .category-heading {
     padding: 20px 0 10px;
 }
@@ -127,59 +162,112 @@
     margin: 20px auto 0;
 }
 
+/* =====================================
+   CATEGORY CARD
+===================================== */
+
+.category-item {
+    display: block;
+    height: 100%;
+}
+
 .category-card {
     background: #fff;
     border: 1px solid #eaeef3;
     border-radius: 16px;
-    padding: 23px 20px;
-    transition: all .3s ease;
-    position: relative;
     overflow: hidden;
+    transition: all .3s ease;
 }
 
 .category-card:hover {
     transform: translateY(-7px);
     border-color: #c7d8ff;
-    box-shadow: 0 12px 30px rgba(37,99,235,.10);
+    box-shadow: 0 12px 30px rgba(37,99,235,.12);
 }
 
-.category-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 25px;
-}
+/* =====================================
+   CATEGORY IMAGE
+===================================== */
 
-.category-icon {
-    width: 58px;
-    height: 58px;
-    background: linear-gradient(135deg, #eaf1ff, #dce8ff);
-    color: #2563eb;
-    border-radius: 15px;
+.category-image {
+    height: 190px;
+    background: linear-gradient(
+        135deg,
+        #edf3ff,
+        #f8faff,
+        #e9f0ff
+    );
     display: flex;
-    align-items: center;
     justify-content: center;
-    font-size: 28px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.category-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 18px;
+    transition: transform .4s ease;
+}
+
+.category-card:hover .category-image img {
+    transform: scale(1.1);
+}
+
+/* NUMBER */
+
+.category-number {
+    position: absolute;
+    top: 13px;
+    left: 15px;
+    z-index: 2;
+    font-size: 13px;
+    font-weight: 800;
+    color: #8ca5d4;
+    background: rgba(255,255,255,.8);
+    padding: 5px 10px;
+    border-radius: 7px;
+}
+
+/* HOVER ICON */
+
+.category-image-overlay {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(8px);
     transition: .3s;
 }
 
-.category-card:hover .category-icon {
-    background: #2563eb;
-    color: white;
-    transform: rotate(-5deg);
+.category-card:hover .category-image-overlay {
+    opacity: 1;
+    transform: translateY(0);
 }
 
-.category-number {
-    color: #d5dbe5;
-    font-size: 25px;
-    font-weight: 800;
+/* =====================================
+   CATEGORY CONTENT
+===================================== */
+
+.category-content {
+    padding: 18px 18px 5px;
 }
 
 .category-content h5 {
     color: #171717;
     font-weight: 700;
     font-size: 17px;
-    margin-bottom: 10px;
+    margin-bottom: 9px;
 }
 
 .category-content p {
@@ -187,12 +275,17 @@
     font-size: 13px;
     line-height: 1.6;
     min-height: 42px;
-    margin-bottom: 22px;
+    margin-bottom: 12px;
 }
 
+/* =====================================
+   CATEGORY FOOTER
+===================================== */
+
 .category-footer {
+    margin: 0 18px;
+    padding: 14px 0 17px;
     border-top: 1px solid #f0f0f0;
-    padding-top: 15px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -207,8 +300,12 @@
 }
 
 .category-card:hover .category-footer i {
-    transform: translate(3px, -3px);
+    transform: translateX(5px);
 }
+
+/* =====================================
+   EMPTY CATEGORY
+===================================== */
 
 .empty-category {
     text-align: center;
@@ -232,13 +329,22 @@
     color: #888;
 }
 
-@media(max-width: 576px) {
-    .category-heading h2 {
-        font-size: 25px;
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media(max-width: 767px) {
+
+    .category-image {
+        height: 155px;
     }
 
-    .category-card {
-        padding: 16px 13px;
+    .category-image img {
+        padding: 12px;
+    }
+
+    .category-content {
+        padding: 14px 13px 5px;
     }
 
     .category-content h5 {
@@ -249,10 +355,33 @@
         font-size: 12px;
     }
 
-    .category-icon {
-        width: 48px;
-        height: 48px;
-        font-size: 23px;
+    .category-footer {
+        margin: 0 13px;
+        font-size: 12px;
     }
+
 }
+
+@media(max-width: 576px) {
+
+    .category-heading h2 {
+        font-size: 25px;
+    }
+
+    .category-heading p {
+        font-size: 13px;
+    }
+
+    .category-image {
+        height: 135px;
+    }
+
+    .category-number {
+        top: 8px;
+        left: 8px;
+        font-size: 11px;
+    }
+
+}
+
 </style>

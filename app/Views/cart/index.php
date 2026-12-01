@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-
+// textarea
 $total = 0;
 ?>
 
@@ -578,13 +578,39 @@ $total = 0;
                                             Địa chỉ nhận hàng
                                         </label>
 
-                                        <textarea
-                                            class="form-control"
-                                            name="address"
-                                            placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
-                                            rows="3"
-                                            required
-                                        ></textarea>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">
+                                                Tỉnh/Thành phố
+                                            </label>
+                                            <select class="form-select" id="provinceSelect" required>
+                                                <option value="">Đang tải tỉnh/thành phố...</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">
+                                                Phường/Xã
+                                            </label>
+                                            <select class="form-select" id="wardSelect" disabled required>
+                                                <option value="">Chọn tỉnh/thành phố trước</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">
+                                                Địa chỉ chi tiết
+                                            </label>
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                id="addressDetail"
+                                                placeholder="Số nhà, tên đường, ngõ..."
+                                                required
+                                            >
+                                        </div>
+
+                                        <!-- Địa chỉ đầy đủ gửi về CheckoutController -->
+                                        <input type="hidden" name="address" id="fullAddress">
 
                                     </div>
 
@@ -692,4 +718,131 @@ $total = 0;
 
     <?php endif; ?>
 
+    
+
+<div class="cart-page">
+
+    <!-- Toàn bộ HTML giỏ hàng của bạn -->
+
 </div>
+
+
+<!-- JAVASCRIPT CHỌN ĐỊA CHỈ -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const provinceSelect = document.getElementById('provinceSelect');
+    const wardSelect = document.getElementById('wardSelect');
+    const addressDetail = document.getElementById('addressDetail');
+    const fullAddress = document.getElementById('fullAddress');
+
+    const checkoutForm = document.querySelector(
+        'form[action="/checkout"]'
+    );
+
+    const API = 'https://provinces.open-api.vn/api/v2';
+
+    // Tải danh sách tỉnh/thành phố
+    fetch(`${API}/p/`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Không tải được tỉnh/thành phố');
+            }
+            return response.json();
+        })
+        .then(provinces => {
+
+            provinceSelect.innerHTML =
+                '<option value="">-- Chọn tỉnh/thành phố --</option>';
+
+            provinces.forEach(province => {
+                const option = document.createElement('option');
+                option.value = province.code;
+                option.textContent = province.name;
+                provinceSelect.appendChild(option);
+            });
+
+        })
+        .catch(error => {
+            console.error(error);
+            provinceSelect.innerHTML =
+                '<option value="">Không tải được dữ liệu</option>';
+        });
+
+
+    // Khi chọn tỉnh/thành phố
+    provinceSelect.addEventListener('change', function () {
+
+        const provinceCode = this.value;
+
+        wardSelect.innerHTML =
+            '<option value="">Đang tải phường/xã...</option>';
+
+        wardSelect.disabled = true;
+
+        if (!provinceCode) {
+            wardSelect.innerHTML =
+                '<option value="">Chọn tỉnh/thành phố trước</option>';
+            return;
+        }
+
+        fetch(`${API}/w/?province=${provinceCode}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Không tải được phường/xã');
+                }
+                return response.json();
+            })
+            .then(wards => {
+
+                wardSelect.innerHTML =
+                    '<option value="">-- Chọn phường/xã --</option>';
+
+                wards.forEach(ward => {
+                    const option = document.createElement('option');
+                    option.value = ward.code;
+                    option.textContent = ward.name;
+                    wardSelect.appendChild(option);
+                });
+
+                wardSelect.disabled = false;
+
+            })
+            .catch(error => {
+                console.error(error);
+                wardSelect.innerHTML =
+                    '<option value="">Không tải được dữ liệu</option>';
+            });
+
+    });
+
+
+    // Ghép địa chỉ trước khi gửi form
+    checkoutForm.addEventListener('submit', function (event) {
+
+        const provinceName =
+            provinceSelect.options[provinceSelect.selectedIndex]?.text;
+
+        const wardName =
+            wardSelect.options[wardSelect.selectedIndex]?.text;
+
+        const detail = addressDetail.value.trim();
+
+        if (
+            !provinceSelect.value ||
+            !wardSelect.value ||
+            !detail
+        ) {
+            event.preventDefault();
+            alert('Vui lòng nhập đầy đủ địa chỉ nhận hàng!');
+            return;
+        }
+
+        fullAddress.value =
+            `${detail}, ${wardName}, ${provinceName}`;
+
+    });
+
+});
+</script>
+
