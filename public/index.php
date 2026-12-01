@@ -109,7 +109,6 @@ $router->post('/checkout', 'OrderController@checkout');
  * Thanh toán online
  */
 $router->get('/payment/{id}', 'PaymentController@index');
-$router->post('/payment/confirm', 'PaymentController@confirm');
 
 /*
 |--------------------------------------------------------------------------
@@ -244,6 +243,11 @@ $router->get(
 $router->post(
     '/admin/orders/status',
     'AdminController@updateOrderStatus'
+);
+
+$router->post(
+    '/admin/orders/confirm-payment',
+    'AdminController@confirmOrderPayment'
 );
 
 /*

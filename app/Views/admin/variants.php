@@ -39,7 +39,32 @@
                 <?php unset($_SESSION['flash']); ?>
             <?php endif; ?>
 
+            <!-- THANH TÌM KIẾM -->
+            <form method="GET" action="/admin/variants" class="mb-4">
+                <div class="row g-2">
 
+                    <div class="col-md-9">
+                        <input
+                            type="text"
+                            name="keyword"
+                            class="form-control"
+                            placeholder="Tìm theo tên sản phẩm, màu sắc, RAM, dung lượng..."
+                            value="<?= htmlspecialchars($keyword ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                        >
+                    </div>
+
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            🔍 Tìm kiếm
+                        </button>
+
+                        <a href="/admin/variants" class="btn btn-secondary">
+                            Làm mới
+                        </a>
+                    </div>
+
+                </div>
+            </form>
             
             <!-- DANH SÁCH BIẾN THỂ -->
             <div class="card shadow-sm border-0">
@@ -187,14 +212,16 @@
                                     <?php endforeach; ?>
 
                                 <?php else: ?>
-
                                     <tr>
-                                        <td colspan="12"
-                                            class="text-center text-muted py-4">
-                                            Chưa có biến thể điện thoại nào.
+                                        <td colspan="12" class="text-center text-muted py-4">
+                                            <?php if (!empty($keyword)): ?>
+                                                Không tìm thấy biến thể phù hợp với
+                                                "<strong><?= htmlspecialchars($keyword, ENT_QUOTES, 'UTF-8') ?></strong>".
+                                            <?php else: ?>
+                                                Chưa có biến thể điện thoại nào.
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
-
                                 <?php endif; ?>
 
                             </tbody>

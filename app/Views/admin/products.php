@@ -56,51 +56,36 @@
 
     <?php endif; ?>
 
+    <!-- THANH TÌM KIẾM -->
+    <form method="GET" action="/admin/products" class="mb-4">
 
+        <div class="row g-2">
 
+            <div class="col-md-9">
+                <input
+                    type="text"
+                    name="keyword"
+                    class="form-control"
+                    placeholder="Tìm theo tên sản phẩm..."
+                    value="<?= htmlspecialchars($keyword ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                >
+            </div>
 
-    <!-- ==========================================
-         TÌM KIẾM
-    ========================================== -->
+            <div class="col-md-3 d-flex gap-2">
 
-    <div class="card shadow-sm border-0 mb-4">
+                <button type="submit" class="btn btn-primary flex-fill">
+                    🔍 Tìm kiếm
+                </button>
 
-        <div class="card-body">
+                <a href="/admin/products" class="btn btn-secondary">
+                    Làm mới
+                </a>
 
-            <form
-                method="get"
-                action="/admin/products"
-                class="row g-2"
-            >
-
-                <div class="col-md-10">
-
-                    <input
-                        type="text"
-                        class="form-control"
-                        name="keyword"
-                        value="<?= htmlspecialchars($keyword ?? '') ?>"
-                        placeholder="Tìm kiếm theo tên điện thoại..."
-                    >
-
-                </div>
-
-                <div class="col-md-2 d-grid">
-
-                    <button
-                        type="submit"
-                        class="btn btn-dark"
-                    >
-                        Tìm kiếm
-                    </button>
-
-                </div>
-
-            </form>
+            </div>
 
         </div>
 
-    </div>
+    </form>
 
 
     <!-- ==========================================
@@ -154,11 +139,19 @@
 
                             <tr>
 
-                                <td
-                                    colspan="7"
-                                    class="text-center text-muted py-4"
-                                >
-                                    Chưa có sản phẩm nào.
+                                <td colspan="7" class="text-center text-muted py-4">
+
+                                    <?php if (!empty($keyword)): ?>
+
+                                        Không tìm thấy sản phẩm phù hợp với
+                                        "<strong><?= htmlspecialchars($keyword, ENT_QUOTES, 'UTF-8') ?></strong>".
+
+                                    <?php else: ?>
+
+                                        Chưa có sản phẩm nào.
+
+                                    <?php endif; ?>
+
                                 </td>
 
                             </tr>

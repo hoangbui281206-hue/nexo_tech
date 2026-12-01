@@ -1,121 +1,272 @@
-<h1 class="fw-bold mb-4">
-    Đơn hàng của tôi
-</h1>
+<?php
+declare(strict_types=1);
 
-<?php if (empty($orders)): ?>
+$totalOrders = count($orders);
 
-    <div class="alert alert-info">
-        Bạn chưa có đơn hàng nào.
+$statusCounts = [
+    'pending' => 0,
+    'confirmed' => 0,
+    'shipping' => 0,
+    'completed' => 0,
+    'cancelled' => 0
+];
+
+foreach ($orders as $order) {
+    $s = $order['status'] ?? 'pending';
+
+    if (isset($statusCounts[$s])) {
+        $statusCounts[$s]++;
+    }
+}
+
+$statusText = [
+    'pending' => 'Chờ xác nhận',
+    'confirmed' => 'Đã xác nhận',
+    'shipping' => 'Đang giao hàng',
+    'completed' => 'Hoàn thành',
+    'cancelled' => 'Đã hủy'
+];
+
+$statusClass = [
+    'pending' => 'warning text-dark',
+    'confirmed' => 'info text-dark',
+    'shipping' => 'primary',
+    'completed' => 'success',
+    'cancelled' => 'danger'
+];
+
+$paymentText = [
+    'cod' => 'Thanh toán khi nhận hàng',
+    'online' => 'Thanh toán online'
+];
+?>
+
+<style>
+/* =====================================
+   MY ORDERS - NEXO TECH
+===================================== */
+
+.my-orders {
+    color: #212529;
+}
+
+.my-orders .card {
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
+}
+
+.orders-heading {
+    background: linear-gradient(135deg, #171c24, #26384d);
+    color: white;
+    border-radius: 16px;
+    padding: 28px;
+}
+
+.orders-heading p {
+    color: #b8c5d3;
+}
+
+.order-stat {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    height: 100%;
+    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
+    transition: 0.25s;
+}
+
+.order-stat:hover {
+    transform: translateY(-4px);
+}
+
+.order-stat-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.order-stat h3 {
+    font-weight: 800;
+    margin-bottom: 3px;
+}
+
+.order-stat p {
+    color: #777;
+    font-size: 13px;
+    margin: 0;
+}
+
+.my-orders .table th {
+    background: #f8f9fa;
+    color: #666;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 17px;
+    white-space: nowrap;
+}
+
+.my-orders .table td {
+    padding: 18px 17px;
+}
+
+.my-orders .table tbody tr {
+    transition: 0.2s;
+}
+
+.my-orders .table tbody tr:hover {
+    background: #f8fbff;
+}
+
+.order-code {
+    font-weight: 700;
+    color: #0d6efd;
+}
+
+.order-price {
+    font-weight: 800;
+    color: #dc3545;
+    white-space: nowrap;
+}
+
+.order-empty {
+    text-align: center;
+    padding: 55px 20px;
+}
+
+.order-empty-icon {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: #eaf7fc;
+    color: #0dcaf0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    margin: 0 auto 20px;
+}
+
+@media (max-width: 576px) {
+    .orders-heading {
+        padding: 20px;
+    }
+
+    .order-stat {
+        padding: 15px;
+    }
+
+    .my-orders .table td {
+        padding: 14px;
+    }
+}
+</style>
+
+<div class="my-orders">
+
+    <!-- HEADER -->
+    <div class="orders-heading mb-4">
+
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3">
+
+            <div>
+
+                <div class="text-info small fw-semibold mb-2">
+                    <i class="bi bi-bag-check me-1"></i>
+                    TÀI KHOẢN CỦA BẠN
+                </div>
+
+                <h2 class="fw-bold mb-2">
+                    Đơn hàng của tôi
+                </h2>
+
+                <p class="mb-0">
+                    Theo dõi và quản lý tất cả đơn hàng tại NEXO TECH.
+                </p>
+
+            </div>
+
+            <a href="/products"
+               class="btn btn-warning fw-semibold px-4">
+
+                <i class="bi bi-cart-plus me-2"></i>
+                Tiếp tục mua sắm
+
+            </a>
+
+        </div>
+
     </div>
 
-    <a href="/products" class="btn btn-dark">
-        Mua sắm ngay
-    </a>
 
-<?php else: ?>
+    <!-- THỐNG KÊ -->
+    <div class="row g-3 mb-4">
 
-    <div class="card shadow-sm border-0">
+        <div class="col-6 col-lg-3">
 
-        <div class="card-body p-0">
+            <div class="order-stat">
 
-            <div class="table-responsive">
+                <div class="order-stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-receipt"></i>
+                </div>
 
-                <table class="table table-hover align-middle mb-0">
+                <h3><?= $totalOrders ?></h3>
 
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Mã đơn</th>
-                            <th>Ngày đặt</th>
-                            <th>Tổng tiền</th>
-                            <th>Thanh toán</th>
-                            <th>Trạng thái</th>
-                            <th class="text-center">
-                                Chi tiết
-                            </th>
-                        </tr>
-                    </thead>
+                <p>Tổng đơn hàng</p>
 
-                    <tbody>
+            </div>
 
-                        <?php foreach ($orders as $order): ?>
+        </div>
 
-                            <tr>
+        <div class="col-6 col-lg-3">
 
-                                <td>
-                                    <strong>
-                                        #<?= (int) $order['id'] ?>
-                                    </strong>
-                                </td>
+            <div class="order-stat">
 
-                                <td>
-                                    <?= htmlspecialchars(
-                                        $order['created_at']
-                                    ) ?>
-                                </td>
+                <div class="order-stat-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-clock-history"></i>
+                </div>
 
-                                <td class="fw-bold text-danger">
-                                    <?= number_format(
-                                        (float) $order['total'],
-                                        0,
-                                        ',',
-                                        '.'
-                                    ) ?> đ
-                                </td>
+                <h3><?= $statusCounts['pending'] ?></h3>
 
-                                <td>
-                                    <?= htmlspecialchars(
-                                        $order['payment_method']
-                                    ) ?>
-                                </td>
+                <p>Chờ xác nhận</p>
 
-                                <td>
+            </div>
 
-                                    <?php
-                                    $status = $order['status'] ?? 'pending';
+        </div>
 
-                                    $statusText = [
-                                        'pending' => 'Chờ xác nhận',
-                                        'confirmed' => 'Đã xác nhận',
-                                        'shipping' => 'Đang giao hàng',
-                                        'completed' => 'Hoàn thành',
-                                        'cancelled' => 'Đã hủy'
-                                    ];
+        <div class="col-6 col-lg-3">
 
-                                    $statusClass = [
-                                        'pending' => 'warning',
-                                        'confirmed' => 'info',
-                                        'shipping' => 'primary',
-                                        'completed' => 'success',
-                                        'cancelled' => 'danger'
-                                    ];
-                                    ?>
+            <div class="order-stat">
 
-                                    <span
-                                        class="badge bg-<?= $statusClass[$status] ?? 'secondary' ?>"
-                                    >
-                                        <?= $statusText[$status] ?? $status ?>
-                                    </span>
+                <div class="order-stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-truck"></i>
+                </div>
 
-                                </td>
+                <h3><?= $statusCounts['shipping'] ?></h3>
 
-                                <td class="text-center">
+                <p>Đang giao hàng</p>
 
-                                    <a
-                                        href="/my-orders/detail?id=<?= (int) $order['id'] ?>"
-                                        class="btn btn-sm btn-outline-dark"
-                                    >
-                                        Xem đơn
-                                    </a>
+            </div>
 
-                                </td>
+        </div>
 
-                            </tr>
+        <div class="col-6 col-lg-3">
 
-                        <?php endforeach; ?>
+            <div class="order-stat">
 
-                    </tbody>
+                <div class="order-stat-icon bg-success-subtle text-success">
+                    <i class="bi bi-check-circle"></i>
+                </div>
 
-                </table>
+                <h3><?= $statusCounts['completed'] ?></h3>
+
+                <p>Đơn hoàn thành</p>
 
             </div>
 
@@ -123,4 +274,186 @@
 
     </div>
 
-<?php endif; ?>
+
+    <!-- DANH SÁCH ĐƠN HÀNG -->
+    <div class="card">
+
+        <div class="card-header bg-white p-4">
+
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-2">
+
+                <div>
+
+                    <h5 class="fw-bold mb-1">
+                        <i class="bi bi-list-ul text-info me-2"></i>
+                        Danh sách đơn hàng
+                    </h5>
+
+                    <small class="text-muted">
+                        Bạn có <?= $totalOrders ?> đơn hàng trong hệ thống.
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <?php if (empty($orders)): ?>
+
+            <!-- CHƯA CÓ ĐƠN HÀNG -->
+            <div class="order-empty">
+
+                <div class="order-empty-icon">
+                    <i class="bi bi-bag-x"></i>
+                </div>
+
+                <h5 class="fw-bold">
+                    Bạn chưa có đơn hàng nào
+                </h5>
+
+                <p class="text-muted mb-4">
+                    Hãy khám phá các sản phẩm công nghệ tại NEXO TECH nhé!
+                </p>
+
+                <a href="/products"
+                   class="btn btn-dark px-4">
+
+                    <i class="bi bi-shop me-2"></i>
+                    Khám phá sản phẩm
+
+                </a>
+
+            </div>
+
+        <?php else: ?>
+
+            <div class="card-body p-0">
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead>
+
+                            <tr>
+                                <th>Mã đơn hàng</th>
+                                <th>Ngày đặt</th>
+                                <th>Tổng tiền</th>
+                                <th>Thanh toán</th>
+                                <th>Trạng thái</th>
+                                <th class="text-center">Chi tiết</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <?php foreach ($orders as $order): ?>
+
+                                <?php
+                                $status = $order['status'] ?? 'pending';
+                                ?>
+
+                                <tr>
+
+                                    <!-- MÃ ĐƠN -->
+                                    <td>
+
+                                        <span class="order-code">
+                                            #<?= (int) $order['id'] ?>
+                                        </span>
+
+                                    </td>
+
+                                    <!-- NGÀY ĐẶT -->
+                                    <td class="text-muted small">
+
+                                        <i class="bi bi-calendar3 me-1"></i>
+
+                                        <?= htmlspecialchars(
+                                            $order['created_at'] ?? ''
+                                        ) ?>
+
+                                    </td>
+
+                                    <!-- TỔNG TIỀN -->
+                                    <td class="order-price">
+
+                                        <?= number_format(
+                                            (float) $order['total'],
+                                            0, ',', '.'
+                                        ) ?> đ
+
+                                    </td>
+
+                                    <!-- THANH TOÁN -->
+                                    <td>
+
+                                        <?php
+                                        $payment = $order['payment_method'] ?? 'cod';
+                                        ?>
+
+                                        <?php if ($payment === 'online'): ?>
+
+                                            <span class="small">
+                                                <i class="bi bi-credit-card text-primary me-1"></i>
+                                                Online
+                                            </span>
+
+                                        <?php else: ?>
+
+                                            <span class="small">
+                                                <i class="bi bi-cash text-success me-1"></i>
+                                                COD
+                                            </span>
+
+                                        <?php endif; ?>
+
+                                    </td>
+
+                                    <!-- TRẠNG THÁI -->
+                                    <td>
+
+                                        <span class="badge bg-<?= $statusClass[$status] ?? 'secondary' ?> rounded-pill px-3 py-2">
+
+                                            <?= htmlspecialchars(
+                                                $statusText[$status] ?? $status
+                                            ) ?>
+
+                                        </span>
+
+                                    </td>
+
+                                    <!-- CHI TIẾT -->
+                                    <td class="text-center">
+
+                                        <a
+                                            href="/my-orders/detail?id=<?= (int) $order['id'] ?>"
+                                            class="btn btn-sm btn-outline-primary">
+
+                                            <i class="bi bi-eye me-1"></i>
+                                            Xem
+
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+</div>

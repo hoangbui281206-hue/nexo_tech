@@ -10,46 +10,50 @@ use Throwable;
 
 class AdminVariantController extends BaseController
 {
-/**
- * Trang danh sách biến thể
- */
-public function index(): void
-{
-    $this->requireAdmin();
+    /**
+     * Trang danh sách biến thể
+     */
+    public function index(): void
+    {
+        $this->requireAdmin();
 
-    $variantModel = new ProductVariant();
+        $keyword = trim($_GET['keyword'] ?? '');
 
-    // Lấy toàn bộ biến thể
-    $variants = $variantModel->allAdmin();
+        $variantModel = new ProductVariant();
 
-    // Hiển thị danh sách
-    $this->view(
-        'admin/variants',
-        compact('variants')
-    );
-}
+        if ($keyword !== '') {
+            $variants = $variantModel->searchAdmin($keyword);
+        } else {
+            $variants = $variantModel->allAdmin();
+        }
 
-/**
- * Mở trang thêm biến thể
- * Form thêm nằm chung trang quản lý biến thể
- */
-/**
- * Hiển thị trang thêm biến thể
- */
-public function createForm(): void
-{
-    $this->requireAdmin();
+        $this->view('admin/variants', [
+            'variants' => $variants,
+            'keyword' => $keyword
+        ]);
+    }
 
-    // Lấy danh sách sản phẩm để hiển thị trong dropdown
-    $productModel = new Product();
-    $products = $productModel->all();
+    /**
+     * Mở trang thêm biến thể
+     * Form thêm nằm chung trang quản lý biến thể
+     */
+    /**
+     * Hiển thị trang thêm biến thể
+     */
+    public function createForm(): void
+    {
+        $this->requireAdmin();
 
-    // Hiển thị trang thêm biến thể riêng
-    $this->view(
-        'admin/variants-create',
-        compact('products')
-    );
-}
+        // Lấy danh sách sản phẩm để hiển thị trong dropdown
+        $productModel = new Product();
+        $products = $productModel->all();
+
+        // Hiển thị trang thêm biến thể riêng
+        $this->view(
+            'admin/variants-create',
+            compact('products')
+        );
+    }
 
     /**
      * Lưu biến thể mới
