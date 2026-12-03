@@ -718,15 +718,6 @@ $total = 0;
 
     <?php endif; ?>
 
-    
-
-<div class="cart-page">
-
-    <!-- Toàn bộ HTML giỏ hàng của bạn -->
-
-</div>
-
-
 <!-- JAVASCRIPT CHỌN ĐỊA CHỈ -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {

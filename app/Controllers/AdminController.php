@@ -404,7 +404,7 @@ class AdminController extends BaseController
         $this->redirect('/admin/orders/detail?id=' . $id);
     }
 
-    
+
     /**
      * Cập nhật trạng thái đơn hàng
      */
@@ -445,9 +445,44 @@ class AdminController extends BaseController
             return;
         }
 
-        // Lưu trạng thái cũ
+        // Trạng thái hiện tại
         $oldStatus = $oldOrder['status'];
-        // Đơn online phải thanh toán trước khi xác nhận đơn hàng
+
+        $statusLabels = [
+            'pending'   => 'Chờ xử lý',
+            'confirmed' => 'Đã xác nhận',
+            'shipping'  => 'Đang giao hàng',
+            'completed' => 'Hoàn thành',
+            'cancelled' => 'Đã hủy'
+        ];
+
+        // Quy định các trạng thái được phép chuyển
+        $statusTransitions = [
+            'pending' => ['confirmed', 'cancelled'],
+            'confirmed' => ['shipping', 'cancelled'],
+            'shipping' => ['completed'],
+            'completed' => [],
+            'cancelled' => []
+        ];
+
+        // Kiểm tra quy trình chuyển trạng thái
+        if (!in_array(
+            $status,
+            $statusTransitions[$oldStatus] ?? [],
+            true
+        )) {
+            $_SESSION['flash'] =
+                'Không thể chuyển đơn hàng từ trạng thái "'
+                . ($statusLabels[$oldStatus] ?? $oldStatus)
+                . '" sang trạng thái "'
+                . ($statusLabels[$status] ?? $status)
+                . '". Vui lòng thực hiện đúng quy trình.';
+
+            $this->redirect('/admin/orders');
+            return;
+        }
+
+        // Đơn online phải thanh toán trước khi xác nhận
         if (
             $status === 'confirmed'
             && ($oldOrder['payment_method'] ?? '') === 'online'
@@ -477,10 +512,8 @@ class AdminController extends BaseController
             && $status === 'confirmed'
         ) {
             try {
-                // Lấy danh sách sản phẩm trong đơn hàng
                 $items = $orderModel->getItems($id);
 
-                // Gửi email xác nhận
                 $sent = $this->sendOrderConfirmationEmail(
                     $oldOrder,
                     $items
@@ -508,7 +541,6 @@ class AdminController extends BaseController
 
         $this->redirect('/admin/orders');
     }
-
 
     /**
      * Trang quản lý doanh thu
