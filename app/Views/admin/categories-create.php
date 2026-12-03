@@ -82,6 +82,25 @@
                             ></textarea>
                         </div>
 
+                        <!-- ĐƯỜNG DẪN ẢNH -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold" for="image">
+                                Đường dẫn ảnh
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="image"
+                                name="image"
+                                placeholder="https://example.com/logo.png"
+                            >
+
+                            <small class="text-muted">
+                                Nhập đường dẫn ảnh logo thương hiệu (PNG, JPG, SVG, WEBP).
+                            </small>
+                        </div>
+
                         <div class="col-md-4">
                             <label class="form-label fw-bold">
                                 Trạng thái

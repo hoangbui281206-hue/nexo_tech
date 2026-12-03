@@ -9,8 +9,6 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 
-// updateOrderStatus
-
 class AdminController extends BaseController
 {
     /**

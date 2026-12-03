@@ -125,6 +125,7 @@ public function index(string $slug = ''): void
         $name = trim($_POST['name'] ?? '');
         $slug = trim($_POST['slug'] ?? '');
         $description = trim($_POST['description'] ?? '');
+        $image = trim($_POST['image'] ?? '');
         $status = isset($_POST['status']) ? 1 : 0;
 
         if ($name === '' || $slug === '') {
@@ -141,12 +142,14 @@ public function index(string $slug = ''): void
             return;
         }
 
-        $sql = "INSERT INTO categories (name, slug, description, status) VALUES (:name, :slug, :description, :status)";
+        $sql = "INSERT INTO categories (name, slug, description, image, status)
+        VALUES (:name, :slug, :description, :image, :status)";
         $stmt = (new Category())->getConnection()->prepare($sql);
         $created = $stmt->execute([
             ':name' => $name,
             ':slug' => $slug,
             ':description' => $description,
+            ':image' => $image !== '' ? $image : null,
             ':status' => $status
         ]);
 
@@ -182,7 +185,6 @@ public function editForm(int|string $id)
     $this->view('admin/categories-edit', compact('category'));
 }
 
-
     /** Xử lý cập nhật danh mục */
     public function update(): void
     {
@@ -192,6 +194,7 @@ public function editForm(int|string $id)
         $name = trim($_POST['name'] ?? '');
         $slug = trim($_POST['slug'] ?? '');
         $description = trim($_POST['description'] ?? '');
+        $image = trim($_POST['image'] ?? '');
         $status = isset($_POST['status']) ? 1 : 0;
 
         if ($id <= 0 || $name === '' || $slug === '') {
@@ -200,21 +203,54 @@ public function editForm(int|string $id)
             return;
         }
 
-        // Kiểm tra slug trùng lọc (trừ chính nó)
-        $existing = (new Category())->findBySlug($slug);
-        if ($existing && $existing['id'] != $id) {
+        $categoryModel = new Category();
+        $db = $categoryModel->getConnection();
+
+        // Lấy thông tin danh mục hiện tại
+        $stmt = $db->prepare(
+            "SELECT * FROM categories WHERE id = :id"
+        );
+        $stmt->execute([':id' => $id]);
+
+        $oldCategory = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$oldCategory) {
+            $_SESSION['flash'] = 'Danh mục không tồn tại.';
+            $this->redirect('/admin/categories');
+            return;
+        }
+
+        // Nếu không nhập ảnh mới thì giữ ảnh cũ
+        if ($image === '') {
+            $image = $oldCategory['image'] ?? '';
+        }
+
+        // Kiểm tra slug trùng (trừ chính danh mục đang sửa)
+        $existing = $categoryModel->findBySlug($slug);
+
+        if ($existing && (int) $existing['id'] !== $id) {
             $_SESSION['flash'] = 'Slug danh mục đã tồn tại.';
             $this->redirect("/admin/categories/edit/$id");
             return;
         }
 
-        $sql = "UPDATE categories SET name = :name, slug = :slug, description = :description, status = :status WHERE id = :id";
-        $stmt = (new Category())->getConnection()->prepare($sql);
+        // Cập nhật thông tin danh mục và ảnh
+        $sql = "UPDATE categories
+                SET name = :name,
+                    slug = :slug,
+                    description = :description,
+                    image = :image,
+                    status = :status
+                WHERE id = :id";
+
+        $stmt = $db->prepare($sql);
+
         $updated = $stmt->execute([
             ':id' => $id,
             ':name' => $name,
             ':slug' => $slug,
             ':description' => $description,
+            ':image' => $image,
             ':status' => $status
         ]);
 
@@ -223,6 +259,7 @@ public function editForm(int|string $id)
         } else {
             $_SESSION['flash'] = 'Cập nhật danh mục thành công.';
         }
+
         $this->redirect('/admin/categories');
     }
 

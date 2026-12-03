@@ -80,6 +80,46 @@ $isEdit = !empty($category);
                     </small>
                 </div>
 
+                <!-- ĐƯỜNG DẪN ẢNH -->
+                <div class="form-group">
+                    <label for="image">Đường dẫn ảnh</label>
+
+                    <input
+                        type="text"
+                        id="image"
+                        name="image"
+                        placeholder="/assets/images/categories/apple.png"
+                        value="<?= htmlspecialchars($category['image'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                    >
+
+                    <small>
+                        Ví dụ: /assets/images/categories/apple.png
+                    </small>
+                </div>
+
+                <!-- XEM TRƯỚC ẢNH -->
+                <?php if (!empty($category['image'])): ?>
+                    <div class="form-group">
+                        <label>Ảnh hiện tại</label>
+
+                        <div>
+                            <img
+                                src="<?= htmlspecialchars($category['image'], ENT_QUOTES, 'UTF-8') ?>"
+                                alt="<?= htmlspecialchars($category['name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                style="
+                                    width: 180px;
+                                    height: 150px;
+                                    object-fit: contain;
+                                    border: 1px solid #ddd;
+                                    border-radius: 10px;
+                                    padding: 10px;
+                                    background: #fff;
+                                "
+                            >
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <div class="form-group">
                     <label for="description">Mô tả</label>
 

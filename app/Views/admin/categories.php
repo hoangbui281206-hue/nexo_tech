@@ -89,6 +89,7 @@
 
                                 <tr>
                                     <th>ID</th>
+                                    <th>Ảnh</th>
                                     <th>Tên danh mục</th>
                                     <th>Slug</th>
                                     <th>Mô tả</th>
@@ -107,7 +108,7 @@
                                     <tr>
 
                                         <td
-                                            colspan="6"
+                                            colspan="7"
                                             class="text-center text-muted py-4"
                                         >
                                             Chưa có danh mục nào.
@@ -131,6 +132,23 @@
                                                 <strong>
                                                     <?= htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8') ?>
                                                 </strong>
+                                            </td>
+
+                                            <!-- ẢNH DANH MỤC -->
+                                            <td>
+                                                <?php if (!empty($category['image'])): ?>
+
+                                                    <img
+                                                        src="<?= htmlspecialchars($category['image'], ENT_QUOTES, 'UTF-8') ?>"
+                                                        alt="<?= htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8') ?>"
+                                                        class="category-image"
+                                                    >
+
+                                                <?php else: ?>
+
+                                                    <span class="text-muted small">Chưa có ảnh</span>
+
+                                                <?php endif; ?>
                                             </td>
 
                                             <!-- SLUG -->
@@ -468,4 +486,16 @@
 
 }
 
+/* ẢNH DANH MỤC */
+.category-image {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+}
+
 </style>
+
