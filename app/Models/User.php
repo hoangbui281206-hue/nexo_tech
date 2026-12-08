@@ -29,6 +29,27 @@ class User extends BaseModel
     }
 
     /**
+     * Tìm người dùng theo Username
+     */
+    public function findByUsername(string $username): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT *
+            FROM users
+            WHERE name = :username
+            LIMIT 1"
+        );
+
+        $stmt->execute([
+            'username' => $username
+        ]);
+
+        $user = $stmt->fetch();
+
+        return $user ?: null;
+    }
+
+    /**
      * Tạo tài khoản khách hàng mới
      */
     public function create(

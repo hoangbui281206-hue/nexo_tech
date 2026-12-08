@@ -113,17 +113,52 @@ class AuthController extends BaseController
      */
     public function login(): void
     {
-        $email = trim(
-            (string) ($_POST['email'] ?? '')
+        $username = trim(
+            (string) ($_POST['username'] ?? '')
         );
 
         $password = (string) (
             $_POST['password'] ?? ''
         );
 
+        // Validate Username
+        if ($username === '') {
+            $_SESSION['flash'] =
+                'Username không được để trống.';
+
+            $this->redirect('/login');
+            return;
+        }
+
+        if (strlen($username) < 3 || strlen($username) > 30) {
+            $_SESSION['flash'] =
+                'Độ dài Username phải nằm trong khoảng 3 đến 30 ký tự.';
+
+            $this->redirect('/login');
+            return;
+        }
+
+        // Validate Password
+        if ($password === '') {
+            $_SESSION['flash'] =
+                'Password không được để trống.';
+
+            $this->redirect('/login');
+            return;
+        }
+
+        if (strlen($password) < 6 || strlen($password) > 10) {
+            $_SESSION['flash'] =
+                'Độ dài Password phải nằm trong khoảng 6 đến 10 ký tự.';
+
+            $this->redirect('/login');
+            return;
+        }
+
+        // Kiểm tra tài khoản
         $userModel = new User();
 
-        $user = $userModel->findByEmail($email);
+        $user = $userModel->findByUsername($username);
 
         if (
             !$user
@@ -133,12 +168,13 @@ class AuthController extends BaseController
             )
         ) {
             $_SESSION['flash'] =
-                'Email hoặc mật khẩu không chính xác.';
+                'Username hoặc Password đã nhập sai.';
 
             $this->redirect('/login');
             return;
         }
 
+        // Đăng nhập thành công
         session_regenerate_id(true);
 
         unset($user['password']);
