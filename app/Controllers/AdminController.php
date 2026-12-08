@@ -8,7 +8,6 @@ use App\Core\Mailer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
-
 class AdminController extends BaseController
 {
     /**
@@ -349,61 +348,6 @@ class AdminController extends BaseController
     }
 
     /**
-     * Admin xác nhận đã nhận được tiền chuyển khoản
-     */
-    public function confirmOrderPayment(): void
-    {
-        $this->checkAdmin();
-
-        $id = (int) ($_POST['id'] ?? 0);
-
-        if ($id <= 0) {
-            $_SESSION['flash'] = 'ID đơn hàng không hợp lệ.';
-            $this->redirect('/admin/orders');
-            return;
-        }
-
-        $orderModel = new Order();
-
-        // Kiểm tra đơn hàng tồn tại
-        $order = $orderModel->find($id);
-
-        if (!$order) {
-            $_SESSION['flash'] = 'Không tìm thấy đơn hàng.';
-            $this->redirect('/admin/orders');
-            return;
-        }
-
-        // Chỉ xác nhận thanh toán online
-        if (($order['payment_method'] ?? '') !== 'online') {
-            $_SESSION['flash'] =
-                'Đơn hàng này không sử dụng thanh toán trực tuyến.';
-
-            $this->redirect('/admin/orders/detail?id=' . $id);
-            return;
-        }
-
-        // Không xác nhận đơn đã hủy
-        if ($order['status'] === 'cancelled') {
-            $_SESSION['flash'] =
-                'Không thể xác nhận thanh toán cho đơn hàng đã hủy.';
-
-            $this->redirect('/admin/orders/detail?id=' . $id);
-            return;
-        }
-
-        // Cập nhật payment_status = paid
-        $updated = $orderModel->confirmPayment($id);
-
-        $_SESSION['flash'] = $updated
-            ? 'Đã xác nhận nhận được thanh toán cho đơn hàng #' . $id . '.'
-            : 'Không thể xác nhận. Đơn hàng có thể đã thanh toán hoặc không còn ở trạng thái chờ xử lý.';
-
-        $this->redirect('/admin/orders/detail?id=' . $id);
-    }
-
-
-    /**
      * Cập nhật trạng thái đơn hàng
      */
     public function updateOrderStatus(): void
@@ -475,19 +419,6 @@ class AdminController extends BaseController
                 . '" sang trạng thái "'
                 . ($statusLabels[$status] ?? $status)
                 . '". Vui lòng thực hiện đúng quy trình.';
-
-            $this->redirect('/admin/orders');
-            return;
-        }
-
-        // Đơn online phải thanh toán trước khi xác nhận
-        if (
-            $status === 'confirmed'
-            && ($oldOrder['payment_method'] ?? '') === 'online'
-            && ($oldOrder['payment_status'] ?? 'unpaid') !== 'paid'
-        ) {
-            $_SESSION['flash'] =
-                'Đơn hàng chưa được xác nhận thanh toán.';
 
             $this->redirect('/admin/orders');
             return;
@@ -692,9 +623,7 @@ class AdminController extends BaseController
             ';
         }
 
-        $paymentText = ($order['payment_method'] ?? 'cod') === 'online'
-            ? 'Thanh toán trực tuyến'
-            : 'Thanh toán khi nhận hàng (COD)';
+        $paymentText = 'Thanh toán khi nhận hàng (COD)';
 
         $paymentText = htmlspecialchars(
             $paymentText,

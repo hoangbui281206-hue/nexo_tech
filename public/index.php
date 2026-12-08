@@ -1,6 +1,5 @@
 <?php
 declare(strict_types=1);
-
 /**
  * ==========================================
  * NEXO TECH - ĐIỂM KHỞI ĐỘNG ỨNG DỤNG
@@ -105,11 +104,6 @@ $router->post('/logout', 'AuthController@logout');
  */
 $router->post('/checkout', 'OrderController@checkout');
 
-/**
- * Thanh toán online
- */
-$router->get('/payment/{id}', 'PaymentController@index');
-
 /*
 |--------------------------------------------------------------------------
 | ĐƠN HÀNG CỦA KHÁCH HÀNG
@@ -120,6 +114,14 @@ $router->get('/payment/{id}', 'PaymentController@index');
  * Danh sách đơn hàng của tôi
  */
 $router->get('/my-orders', 'OrderController@myOrders');
+
+/**
+ * Khách hàng hủy đơn hàng
+ */
+$router->post(
+    '/my-orders/cancel',
+    'OrderController@cancelOrder'
+);
 
 /**
  * Chi tiết đơn hàng của tôi
@@ -243,11 +245,6 @@ $router->get(
 $router->post(
     '/admin/orders/status',
     'AdminController@updateOrderStatus'
-);
-
-$router->post(
-    '/admin/orders/confirm-payment',
-    'AdminController@confirmOrderPayment'
 );
 
 /*

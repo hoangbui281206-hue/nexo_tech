@@ -34,138 +34,7 @@ $statusClass = [
     'completed' => 'success',
     'cancelled' => 'danger'
 ];
-
-$paymentText = [
-    'cod' => 'Thanh toán khi nhận hàng',
-    'online' => 'Thanh toán online'
-];
 ?>
-
-<style>
-/* =====================================
-   MY ORDERS - NEXO TECH
-===================================== */
-
-.my-orders {
-    color: #212529;
-}
-
-.my-orders .card {
-    border: none;
-    border-radius: 14px;
-    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
-}
-
-.orders-heading {
-    background: linear-gradient(135deg, #171c24, #26384d);
-    color: white;
-    border-radius: 16px;
-    padding: 28px;
-}
-
-.orders-heading p {
-    color: #b8c5d3;
-}
-
-.order-stat {
-    background: white;
-    border-radius: 14px;
-    padding: 20px;
-    height: 100%;
-    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
-    transition: 0.25s;
-}
-
-.order-stat:hover {
-    transform: translateY(-4px);
-}
-
-.order-stat-icon {
-    width: 45px;
-    height: 45px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 21px;
-    margin-bottom: 12px;
-}
-
-.order-stat h3 {
-    font-weight: 800;
-    margin-bottom: 3px;
-}
-
-.order-stat p {
-    color: #777;
-    font-size: 13px;
-    margin: 0;
-}
-
-.my-orders .table th {
-    background: #f8f9fa;
-    color: #666;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 17px;
-    white-space: nowrap;
-}
-
-.my-orders .table td {
-    padding: 18px 17px;
-}
-
-.my-orders .table tbody tr {
-    transition: 0.2s;
-}
-
-.my-orders .table tbody tr:hover {
-    background: #f8fbff;
-}
-
-.order-code {
-    font-weight: 700;
-    color: #0d6efd;
-}
-
-.order-price {
-    font-weight: 800;
-    color: #dc3545;
-    white-space: nowrap;
-}
-
-.order-empty {
-    text-align: center;
-    padding: 55px 20px;
-}
-
-.order-empty-icon {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    background: #eaf7fc;
-    color: #0dcaf0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 40px;
-    margin: 0 auto 20px;
-}
-
-@media (max-width: 576px) {
-    .orders-heading {
-        padding: 20px;
-    }
-
-    .order-stat {
-        padding: 15px;
-    }
-
-    .my-orders .table td {
-        padding: 14px;
-    }
-}
-</style>
 
 <div class="my-orders">
 
@@ -343,7 +212,7 @@ $paymentText = [
                                 <th>Tổng tiền</th>
                                 <th>Thanh toán</th>
                                 <th>Trạng thái</th>
-                                <th class="text-center">Chi tiết</th>
+                                <th class="text-center">Thao tác</th>
                             </tr>
 
                         </thead>
@@ -390,27 +259,10 @@ $paymentText = [
 
                                     <!-- THANH TOÁN -->
                                     <td>
-
-                                        <?php
-                                        $payment = $order['payment_method'] ?? 'cod';
-                                        ?>
-
-                                        <?php if ($payment === 'online'): ?>
-
-                                            <span class="small">
-                                                <i class="bi bi-credit-card text-primary me-1"></i>
-                                                Online
-                                            </span>
-
-                                        <?php else: ?>
-
-                                            <span class="small">
-                                                <i class="bi bi-cash text-success me-1"></i>
-                                                COD
-                                            </span>
-
-                                        <?php endif; ?>
-
+                                        <span class="small">
+                                            <i class="bi bi-cash text-success me-1"></i>
+                                            Thanh toán khi nhận hàng
+                                        </span>
                                     </td>
 
                                     <!-- TRẠNG THÁI -->
@@ -423,24 +275,48 @@ $paymentText = [
                                             ) ?>
 
                                         </span>
-
                                     </td>
 
-                                    <!-- CHI TIẾT -->
+                                    <!-- THAO TÁC -->
                                     <td class="text-center">
 
-                                        <a
-                                            href="/my-orders/detail?id=<?= (int) $order['id'] ?>"
-                                            class="btn btn-sm btn-outline-primary">
+                                        <div class="d-flex justify-content-center gap-2">
 
-                                            <i class="bi bi-eye me-1"></i>
-                                            Xem
+                                            <!-- NÚT XEM CHI TIẾT -->
+                                            <a
+                                                href="/my-orders/detail?id=<?= (int) $order['id'] ?>"
+                                                class="btn btn-sm btn-outline-primary">
 
-                                        </a>
+                                                <i class="bi bi-eye me-1"></i>
+                                                Xem
+
+                                            </a>
+
+                                            <!-- NÚT HỦY ĐƠN -->
+                                            <?php if ($status === 'pending'): ?>
+
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#cancelModal<?= (int) $order['id'] ?>">
+
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    Hủy đơn
+
+                                                </button>
+
+                                            <?php endif; ?>
+
+                                        </div>
 
                                     </td>
 
+
                                 </tr>
+
+                                
+
 
                             <?php endforeach; ?>
 
@@ -449,7 +325,89 @@ $paymentText = [
                     </table>
 
                 </div>
+                    
+                <?php foreach ($orders as $order): ?>
+    <?php if (($order['status'] ?? 'pending') === 'pending'): ?>
 
+        <div
+            class="modal fade"
+            id="cancelModal<?= (int) $order['id'] ?>"
+            tabindex="-1"
+            aria-hidden="true">
+
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+
+                    <form action="/my-orders/cancel" method="POST">
+
+                        <div class="modal-header">
+                            <h5 class="modal-title fw-bold text-danger">
+                                <i class="bi bi-exclamation-circle me-2"></i>
+                                Hủy đơn hàng #<?= (int) $order['id'] ?>
+                            </h5>
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal">
+                            </button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="text-muted">
+                                Bạn có chắc chắn muốn hủy đơn hàng này không?
+                                Vui lòng cho biết lý do.
+                            </p>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Lý do hủy đơn hàng
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <textarea
+                                    name="cancellation_reason"
+                                    class="form-control"
+                                    rows="4"
+                                    maxlength="1000"
+                                    placeholder="Nhập lý do bạn muốn hủy đơn hàng..."
+                                    required></textarea>
+                            </div>
+
+                            <input
+                                type="hidden"
+                                name="order_id"
+                                value="<?= (int) $order['id'] ?>">
+
+                            <div class="alert alert-warning small mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Đơn hàng sau khi hủy sẽ không thể khôi phục
+                                bằng chức năng này.
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn btn-light"
+                                data-bs-dismiss="modal">
+                                Quay lại
+                            </button>
+
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-x-circle me-1"></i>
+                                Xác nhận hủy
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+    <?php endif; ?>
+<?php endforeach; ?>
             </div>
 
         <?php endif; ?>
@@ -457,3 +415,129 @@ $paymentText = [
     </div>
 
 </div>
+
+<style>
+/* =====================================
+   MY ORDERS - NEXO TECH
+===================================== */
+
+.my-orders {
+    color: #212529;
+}
+
+.my-orders .card {
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
+}
+
+.orders-heading {
+    background: linear-gradient(135deg, #171c24, #26384d);
+    color: white;
+    border-radius: 16px;
+    padding: 28px;
+}
+
+.orders-heading p {
+    color: #b8c5d3;
+}
+
+.order-stat {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    height: 100%;
+    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
+    transition: 0.25s;
+}
+
+.order-stat:hover {
+    transform: translateY(-4px);
+}
+
+.order-stat-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.order-stat h3 {
+    font-weight: 800;
+    margin-bottom: 3px;
+}
+
+.order-stat p {
+    color: #777;
+    font-size: 13px;
+    margin: 0;
+}
+
+.my-orders .table th {
+    background: #f8f9fa;
+    color: #666;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 17px;
+    white-space: nowrap;
+}
+
+.my-orders .table td {
+    padding: 18px 17px;
+}
+
+.my-orders .table tbody tr {
+    transition: 0.2s;
+}
+
+.my-orders .table tbody tr:hover {
+    background: #f8fbff;
+}
+
+.order-code {
+    font-weight: 700;
+    color: #0d6efd;
+}
+
+.order-price {
+    font-weight: 800;
+    color: #dc3545;
+    white-space: nowrap;
+}
+
+.order-empty {
+    text-align: center;
+    padding: 55px 20px;
+}
+
+.order-empty-icon {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: #eaf7fc;
+    color: #0dcaf0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    margin: 0 auto 20px;
+}
+
+@media (max-width: 576px) {
+    .orders-heading {
+        padding: 20px;
+    }
+
+    .order-stat {
+        padding: 15px;
+    }
+
+    .my-orders .table td {
+        padding: 14px;
+    }
+}
+</style>

@@ -117,6 +117,27 @@
                         </span>
                     </div>
                 <?php endif; ?>
+
+                <!-- Lý do hủy đơn hàng -->
+                <?php if (
+                    $order['status'] === 'cancelled'
+                    && !empty($order['cancellation_reason'])
+                ): ?>
+                    <div class="cancellation-reason">
+                        <h3>
+                            <i class="bi bi-exclamation-circle-fill"></i>
+                            Lý do hủy đơn hàng
+                        </h3>
+
+                        <p>
+                            <?= nl2br(htmlspecialchars(
+                                $order['cancellation_reason'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            )) ?>
+                        </p>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -376,5 +397,28 @@ tfoot {
     .info-grid {
         grid-template-columns: 1fr;
     }
+}
+
+/* Lý do hủy đơn hàng */
+.cancellation-reason {
+    margin-top: 18px;
+    padding: 15px;
+    background: #fff1f0;
+    border: 1px solid #ffc9c5;
+    border-radius: 8px;
+}
+
+.cancellation-reason h3 {
+    color: #dc3545;
+    font-size: 16px;
+    margin: 0 0 10px;
+}
+
+.cancellation-reason p {
+    color: #842029;
+    margin: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 </style>

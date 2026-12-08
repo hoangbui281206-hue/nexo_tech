@@ -26,11 +26,7 @@ class Order extends BaseModel
             throw new \RuntimeException('Giỏ hàng đang trống.');
         }
 
-        $allowedMethods = ['cod', 'online'];
-
-        if (!in_array($paymentMethod, $allowedMethods, true)) {
-            $paymentMethod = 'cod';
-        }
+        $paymentMethod = 'cod';
 
         $this->db->beginTransaction();
 
@@ -405,32 +401,122 @@ class Order extends BaseModel
 
         return $stmt->fetchAll();
     }
+ 
+/**
+ * Khách hàng hủy đơn hàng
+ */
+public function cancelByUser(
+    int $orderId,
+    int $userId,
+    string $reason
+): bool {
 
-    /**
-     * Admin xác nhận đã nhận được thanh toán VietQR
-     */
-    public function confirmPayment(int $id): bool
-    {
-        if ($id <= 0) {
-            return false;
-        }
+    $reason = trim($reason);
 
+    if (
+        $orderId <= 0 ||
+        $userId <= 0 ||
+        $reason === '' ||
+        mb_strlen($reason, 'UTF-8') > 1000
+    ) {
+        return false;
+    }
+
+    $this->db->beginTransaction();
+
+    try {
+
+        // 1. Kiểm tra đơn hàng và khóa bản ghi
         $stmt = $this->db->prepare(
-            "UPDATE orders
-            SET payment_status = 'paid'
+            "SELECT id, status
+            FROM orders
             WHERE id = :id
-            AND payment_method = 'online'
-            AND payment_status = 'unpaid'
-            AND status = 'pending'"
+            AND user_id = :user_id
+            FOR UPDATE"
         );
 
         $stmt->execute([
-            'id' => $id
+            'id' => $orderId,
+            'user_id' => $userId
         ]);
 
-        // Chỉ thành công khi có đúng 1 đơn được cập nhật
-        return $stmt->rowCount() === 1;
+        $order = $stmt->fetch();
+
+        // Không tồn tại hoặc không thuộc khách hàng
+        if (!$order) {
+            $this->db->rollBack();
+            return false;
+        }
+
+        // Chỉ cho phép hủy đơn đang chờ xác nhận
+        if ($order['status'] !== 'pending') {
+            $this->db->rollBack();
+            return false;
+        }
+
+        // 2. Lấy danh sách sản phẩm trong đơn hàng
+        $itemStmt = $this->db->prepare(
+            "SELECT product_id, quantity
+             FROM order_items
+             WHERE order_id = :order_id"
+        );
+
+        $itemStmt->execute([
+            'order_id' => $orderId
+        ]);
+
+        $items = $itemStmt->fetchAll();
+
+        // 3. Cập nhật trạng thái và lý do hủy
+        $updateStmt = $this->db->prepare(
+            "UPDATE orders
+             SET status = 'cancelled',
+                 cancellation_reason = :reason
+             WHERE id = :id
+             AND user_id = :user_id
+             AND status = 'pending'"
+        );
+
+        $updateStmt->execute([
+            'reason' => $reason,
+            'id' => $orderId,
+            'user_id' => $userId
+        ]);
+
+        if ($updateStmt->rowCount() !== 1) {
+            $this->db->rollBack();
+            return false;
+        }
+
+        // 4. Hoàn lại số lượng tồn kho
+        $stockStmt = $this->db->prepare(
+            "UPDATE products
+             SET stock = stock + :quantity
+             WHERE id = :id"
+        );
+
+        foreach ($items as $item) {
+            $stockStmt->execute([
+                'quantity' => (int) $item['quantity'],
+                'id' => (int) $item['product_id']
+            ]);
+        }
+
+        // 5. Hoàn tất giao dịch
+        $this->db->commit();
+
+        return true;
+
+    } catch (\Throwable $e) {
+
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
     }
+}
+
 
     /**
      * Cập nhật trạng thái đơn hàng
@@ -464,3 +550,4 @@ class Order extends BaseModel
     }
    
 }
+// Lấy thông tin

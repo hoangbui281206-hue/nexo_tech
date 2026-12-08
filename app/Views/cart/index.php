@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// textarea
+// checkoutForm
 $total = 0;
 ?>
 
@@ -90,22 +90,6 @@ $total = 0;
     font-size: 25px;
     font-weight: 800;
     color: #dc3545;
-}
-
-.payment-option {
-    border: 1px solid #dee2e6;
-    border-radius: 10px;
-    padding: 14px;
-    transition: 0.2s;
-}
-
-.payment-option:hover {
-    border-color: #0dcaf0;
-    background: #f5fcff;
-}
-
-.payment-option .form-check-input {
-    margin-top: 5px;
 }
 
 .cart-empty {
@@ -613,75 +597,34 @@ $total = 0;
                                         <input type="hidden" name="address" id="fullAddress">
 
                                     </div>
-
-
+                                    
                                     <!-- PHƯƠNG THỨC THANH TOÁN -->
                                     <h6 class="fw-bold mb-3">
-
                                         <i class="bi bi-credit-card text-info me-2"></i>
                                         Phương thức thanh toán
-
                                     </h6>
 
-                                    <label class="payment-option d-flex
-                                                  align-items-center gap-3 mb-2">
+                                    <div class="border rounded-3 p-3 mb-4">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <span class="fs-3 text-success">
+                                                <i class="bi bi-cash-coin"></i>
+                                            </span>
 
-                                        <input
-                                            class="form-check-input"
-                                            type="radio"
-                                            name="payment_method"
-                                            id="paymentCod"
-                                            value="cod"
-                                            checked
-                                        >
+                                            <div>
+                                                <strong class="d-block">
+                                                    Thanh toán khi nhận hàng (COD)
+                                                </strong>
 
-                                        <span class="fs-4 text-success">
-                                            <i class="bi bi-cash-coin"></i>
-                                        </span>
+                                                <small class="text-muted">
+                                                    Bạn thanh toán trực tiếp khi nhận được hàng.
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                        <span>
+                                    <!-- Giá trị COD gửi lên server -->
+                                    <input type="hidden" name="payment_method" value="cod">
 
-                                            <strong class="d-block">
-                                                Thanh toán COD
-                                            </strong>
-
-                                            <small class="text-muted">
-                                                Thanh toán khi nhận hàng
-                                            </small>
-
-                                        </span>
-
-                                    </label>
-
-
-                                    <label class="payment-option d-flex
-                                                  align-items-center gap-3 mb-4">
-
-                                        <input
-                                            class="form-check-input"
-                                            type="radio"
-                                            name="payment_method"
-                                            id="paymentOnline"
-                                            value="online"
-                                        >
-
-                                        <span class="fs-4 text-primary">
-                                            <i class="bi bi-phone"></i>
-                                        </span>
-
-                                        <span>
-
-                                            <strong class="d-block">
-                                                Thanh toán online
-                                            </strong>
-
-                                            <small class="text-muted">
-                                                Thanh toán trực tuyến
-                                            </small>
-
-                                        </span>
-
-                                    </label>
 
 
                                     <!-- BUTTON ĐẶT HÀNG -->
@@ -809,6 +752,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // Ghép địa chỉ trước khi gửi form
+    // Ghép địa chỉ trước khi gửi form
+if (checkoutForm) {
     checkoutForm.addEventListener('submit', function (event) {
 
         const provinceName =
@@ -831,9 +776,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         fullAddress.value =
             `${detail}, ${wardName}, ${provinceName}`;
-
     });
-
-});
+}});
 </script>
-

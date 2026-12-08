@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 namespace App\Controllers;
@@ -39,9 +38,7 @@ class OrderController extends BaseController
             (string) ($_POST['address'] ?? '')
         );
 
-        $paymentMethod = trim(
-            (string) ($_POST['payment_method'] ?? 'cod')
-        );
+        $paymentMethod = 'cod';
 
         if (
             $customerName === ''
@@ -54,15 +51,6 @@ class OrderController extends BaseController
             $this->redirect('/cart');
             return;
         }
-
-        if (!in_array(
-            $paymentMethod,
-            ['cod', 'online'],
-            true
-        )) {
-            $paymentMethod = 'cod';
-        }
-
         try {
 
             $orderModel = new Order();
@@ -162,10 +150,7 @@ class OrderController extends BaseController
                         ';
                     }
 
-                    // Phương thức thanh toán
-                    $paymentText = $paymentMethod === 'online'
-                        ? 'Thanh toán trực tuyến - Chờ thanh toán'
-                        : 'Thanh toán khi nhận hàng (COD)';
+                    $paymentText = 'Thanh toán khi nhận hàng (COD)';
 
                     // Trạng thái đơn hàng
                     $statusText = 'Chờ xác nhận';
@@ -385,16 +370,7 @@ class OrderController extends BaseController
                 );
             }
 
-            // Chuyển hướng theo phương thức thanh toán
-            if ($paymentMethod === 'online') {
-
-                $_SESSION['flash'] =
-                    'Đơn hàng #' . $orderId
-                    . ' đã được tạo. Vui lòng tiếp tục thanh toán.';
-
-                $this->redirect('/payment/' . $orderId);
-                return;
-            }
+            // Chuyển về danh sách đơn hàng sau khi đặt hàng thành công
 
             $_SESSION['flash'] =
                 'Đặt hàng thành công! Mã đơn hàng của bạn là #'
@@ -431,6 +407,63 @@ class OrderController extends BaseController
             compact('orders')
         );
     }
+
+    /**
+     * Khách hàng hủy đơn hàng
+     */
+    public function cancelOrder(): void
+    {
+        $this->requireLogin();
+
+        $orderId = (int) ($_POST['order_id'] ?? 0);
+
+        $reason = trim(
+            (string) ($_POST['cancellation_reason'] ?? '')
+        );
+
+        // Kiểm tra dữ liệu
+        if ($orderId <= 0 || $reason === '') {
+            $_SESSION['flash'] = 'Vui lòng nhập lý do hủy đơn hàng.';
+            $this->redirect('/my-orders');
+            return;
+        }
+
+        if (mb_strlen($reason, 'UTF-8') > 1000) {
+            $_SESSION['flash'] = 'Lý do hủy không được vượt quá 1000 ký tự.';
+            $this->redirect('/my-orders');
+            return;
+        }
+
+        try {
+
+            $orderModel = new Order();
+
+            $result = $orderModel->cancelByUser(
+                $orderId,
+                (int) $_SESSION['user']['id'],
+                $reason
+            );
+
+            if ($result) {
+                $_SESSION['flash'] =
+                    'Hủy đơn hàng #' . $orderId . ' thành công!';
+            } else {
+                $_SESSION['flash'] =
+                    'Không thể hủy đơn hàng. Đơn hàng không tồn tại hoặc không còn ở trạng thái chờ xác nhận.';
+            }
+
+        } catch (\Throwable $e) {
+
+            error_log('Lỗi hủy đơn hàng: ' . $e->getMessage());
+
+            $_SESSION['flash'] =
+                'Đã xảy ra lỗi khi hủy đơn hàng. Vui lòng thử lại.';
+        }
+
+        $this->redirect('/my-orders');
+        return;
+    }
+
 
     /**
      * Chi tiết đơn hàng của khách

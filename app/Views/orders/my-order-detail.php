@@ -19,43 +19,13 @@ $statusClass = [
     'cancelled' => 'bg-danger'
 ];
 
-$steps = [
-    'pending' => [
-        'Chờ xác nhận',
-        'Đã xác nhận',
-        'Đang giao hàng',
-        'Hoàn thành'
-    ],
-    'confirmed' => [
-        'Chờ xác nhận',
-        'Đã xác nhận',
-        'Đang giao hàng',
-        'Hoàn thành'
-    ],
-    'shipping' => [
-        'Chờ xác nhận',
-        'Đã xác nhận',
-        'Đang giao hàng',
-        'Hoàn thành'
-    ],
-    'completed' => [
-        'Chờ xác nhận',
-        'Đã xác nhận',
-        'Đang giao hàng',
-        'Hoàn thành'
-    ]
-];
-
 $stepKeys = ['pending', 'confirmed', 'shipping', 'completed'];
 $currentStep = array_search($status, $stepKeys, true);
 
-$cartTotal = 0;
-
-foreach ($items as $item) {
-    $cartTotal +=
-        (float) ($item['price'] ?? 0)
-        * (int) ($item['quantity'] ?? 0);
+if ($currentStep === false) {
+    $currentStep = 0;
 }
+
 ?>
 
 <style>
@@ -375,23 +345,13 @@ foreach ($items as $item) {
                     <div class="order-info-item">
 
                         <div class="info-icon">
-                            <i class="bi bi-credit-card"></i>
+                            <i class="bi bi-cash-coin"></i>
                         </div>
 
                         <small>Phương thức thanh toán</small>
 
                         <strong>
-                            <?php if (
-                                ($order['payment_method'] ?? 'cod') === 'online'
-                            ): ?>
-
-                                Thanh toán online
-
-                            <?php else: ?>
-
-                                Thanh toán khi nhận hàng (COD)
-
-                            <?php endif; ?>
+                            Thanh toán khi nhận hàng (COD)
                         </strong>
 
                     </div>
