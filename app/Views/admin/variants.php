@@ -96,7 +96,6 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="text-center">STT</th>
-                                    <th>Ảnh</th>
                                     <th>Sản phẩm</th>
                                     <th>Màu sắc</th>
                                     <th>RAM</th>
@@ -119,20 +118,6 @@
 
                                             <td class="text-center">
                                                 <?= $index + 1 ?>
-                                            </td>
-
-                                            <td>
-                                                <?php if (!empty($variant['image'])): ?>
-                                                    <img
-                                                        src="/<?= htmlspecialchars(ltrim($variant['image'], '/'), ENT_QUOTES, 'UTF-8') ?>"
-                                                        alt="Ảnh biến thể"
-                                                        width="65"
-                                                        height="65"
-                                                        style="object-fit: cover; border-radius: 8px;"
-                                                    >
-                                                <?php else: ?>
-                                                    <span class="text-muted small">Chưa có ảnh</span>
-                                                <?php endif; ?>
                                             </td>
 
                                             <td>

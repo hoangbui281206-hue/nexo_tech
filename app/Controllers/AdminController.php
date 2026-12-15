@@ -528,7 +528,6 @@ class AdminController extends BaseController
         return;
     }
 
-
     /**
      * Trang quản lý doanh thu
      */
@@ -538,30 +537,104 @@ class AdminController extends BaseController
 
         $orderModel = new Order();
 
-        /*
-         * Tên biến ở đây phải giống với revenue.php.
-         */
-        $revenueToday = $orderModel->todayRevenue();
+        // Nhận dữ liệu lọc từ URL
+        $keyword = trim($_GET['keyword'] ?? '');
+        $fromDate = trim($_GET['from_date'] ?? '');
+        $toDate = trim($_GET['to_date'] ?? '');
+        $sort = trim($_GET['sort'] ?? 'newest');
 
+        // Kiểm tra định dạng ngày
+        $datePattern = '/^\d{4}-\d{2}-\d{2}$/';
+
+        if (
+            $fromDate !== ''
+            && !preg_match($datePattern, $fromDate)
+        ) {
+            $fromDate = '';
+        }
+
+        if (
+            $toDate !== ''
+            && !preg_match($datePattern, $toDate)
+        ) {
+            $toDate = '';
+        }
+
+        // Kiểm tra ngày hợp lệ
+        if (
+            $fromDate !== ''
+            && !strtotime($fromDate)
+        ) {
+            $fromDate = '';
+        }
+
+        if (
+            $toDate !== ''
+            && !strtotime($toDate)
+        ) {
+            $toDate = '';
+        }
+
+        // Nếu ngày bắt đầu lớn hơn ngày kết thúc
+        if (
+            $fromDate !== ''
+            && $toDate !== ''
+            && $fromDate > $toDate
+        ) {
+            [$fromDate, $toDate] = [$toDate, $fromDate];
+        }
+
+        // Chỉ cho phép các kiểu sắp xếp hợp lệ
+        $allowedSort = [
+            'newest',
+            'oldest',
+            'highest',
+            'lowest'
+        ];
+
+        if (!in_array($sort, $allowedSort, true)) {
+            $sort = 'newest';
+        }
+
+        // Lấy danh sách đơn hàng theo bộ lọc
+        $orders = $orderModel->completedOrdersFiltered(
+            $keyword,
+            $fromDate,
+            $toDate,
+            $sort
+        );
+
+        // Thống kê theo kết quả lọc
+        $filteredStats = $orderModel->completedRevenueSummary(
+            $keyword,
+            $fromDate,
+            $toDate
+        );
+
+        // Doanh thu hôm nay và tháng này vẫn là thống kê toàn hệ thống
+        $revenueToday = $orderModel->todayRevenue();
         $revenueThisMonth = $orderModel->monthRevenue();
 
-        $totalRevenue = $orderModel->totalRevenue();
-
-        $completedOrders = $orderModel->completedCount();
-
-        $completedOrderList = $orderModel->completedOrders();
+        // Tổng doanh thu và số đơn theo bộ lọc
+        $totalRevenue = (float) $filteredStats['total_revenue'];
+        $completedOrders = (int) $filteredStats['completed_orders'];
 
         $this->view(
             'admin/revenue',
             compact(
+                'orders',
+                'keyword',
+                'fromDate',
+                'toDate',
+                'sort',
                 'revenueToday',
                 'revenueThisMonth',
                 'totalRevenue',
-                'completedOrders',
-                'completedOrderList'
+                'completedOrders'
             )
         );
     }
+
 
     /**
      * Danh sách người dùng

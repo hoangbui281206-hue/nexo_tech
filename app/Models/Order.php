@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\BaseModel;
-
+use PDO;
 class Order extends BaseModel
 {
     /**
@@ -276,6 +276,120 @@ class Order extends BaseModel
 
         return $stmt->fetchAll();
     }
+
+
+    /**
+     * Lọc danh sách đơn hàng đã hoàn thành
+     */
+    public function completedOrdersFiltered(
+        string $keyword = '',
+        string $fromDate = '',
+        string $toDate = '',
+        string $sort = 'newest'
+    ): array {
+
+        $sql = "SELECT *
+                FROM orders
+                WHERE status = 'completed'";
+
+        $params = [];
+
+        // Tìm theo mã đơn hoặc tên khách hàng
+        if ($keyword !== '') {
+            $sql .= " AND (
+                CAST(id AS CHAR) LIKE :keyword_id
+                OR customer_name LIKE :keyword_name
+            )";
+
+            $params['keyword_id'] = '%' . $keyword . '%';
+            $params['keyword_name'] = '%' . $keyword . '%';
+        }
+
+        // Lọc từ ngày
+        if ($fromDate !== '') {
+            $sql .= " AND created_at >= :from_date";
+            $params['from_date'] = $fromDate . ' 00:00:00';
+        }
+
+        // Lọc đến ngày, bao gồm cả ngày được chọn
+        if ($toDate !== '') {
+            $sql .= " AND created_at < :to_date";
+            $params['to_date'] = date(
+                'Y-m-d',
+                strtotime($toDate . ' +1 day')
+            ) . ' 00:00:00';
+        }
+
+        // Sắp xếp
+        $sortOptions = [
+            'newest' => 'created_at DESC',
+            'oldest' => 'created_at ASC',
+            'highest' => 'total DESC',
+            'lowest' => 'total ASC'
+        ];
+
+        $orderBy = $sortOptions[$sort] ?? 'created_at DESC';
+
+        $sql .= " ORDER BY {$orderBy}, id DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
+
+    /**
+     * Thống kê doanh thu theo bộ lọc
+     */
+    public function completedRevenueSummary(
+        string $keyword = '',
+        string $fromDate = '',
+        string $toDate = ''
+    ): array {
+
+        $sql = "SELECT
+                    COALESCE(SUM(total), 0) AS total_revenue,
+                    COUNT(*) AS completed_orders
+                FROM orders
+                WHERE status = 'completed'";
+
+        $params = [];
+
+        if ($keyword !== '') {
+            $sql .= " AND (
+                CAST(id AS CHAR) LIKE :keyword_id
+                OR customer_name LIKE :keyword_name
+            )";
+
+            $params['keyword_id'] = '%' . $keyword . '%';
+            $params['keyword_name'] = '%' . $keyword . '%';
+        }
+
+        if ($fromDate !== '') {
+            $sql .= " AND created_at >= :from_date";
+            $params['from_date'] = $fromDate . ' 00:00:00';
+        }
+
+        if ($toDate !== '') {
+            $sql .= " AND created_at < :to_date";
+            $params['to_date'] = date(
+                'Y-m-d',
+                strtotime($toDate . ' +1 day')
+            ) . ' 00:00:00';
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC)
+            ?: [
+                'total_revenue' => 0,
+                'completed_orders' => 0
+            ];
+    }
+
+
 
     /**
      * Lấy đơn hàng mới nhất

@@ -252,11 +252,7 @@ class AdminVariantController extends BaseController
     {
         return [
             'product_id' => (int) ($_POST['product_id'] ?? 0),
-
-            'sku' => trim(
-                (string) ($_POST['sku'] ?? '')
-            ),
-
+ 
             'color' => trim(
                 (string) ($_POST['color'] ?? '')
             ),
@@ -304,7 +300,6 @@ class AdminVariantController extends BaseController
         }
 
         if (
-            $data['sku'] === '' ||
             $data['color'] === '' ||
             $data['ram'] === '' ||
             $data['storage'] === ''
