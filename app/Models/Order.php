@@ -402,120 +402,250 @@ class Order extends BaseModel
         return $stmt->fetchAll();
     }
  
-/**
- * Khách hàng hủy đơn hàng
- */
-public function cancelByUser(
-    int $orderId,
-    int $userId,
-    string $reason
-): bool {
 
-    $reason = trim($reason);
+    /**
+     * Khách hàng gửi yêu cầu hủy đơn hàng
+     */
+    public function cancelByUser(
+        int $orderId,
+        int $userId,
+        string $reason
+    ): bool {
 
-    if (
-        $orderId <= 0 ||
-        $userId <= 0 ||
-        $reason === '' ||
-        mb_strlen($reason, 'UTF-8') > 1000
-    ) {
-        return false;
-    }
+        $reason = trim($reason);
 
-    $this->db->beginTransaction();
-
-    try {
-
-        // 1. Kiểm tra đơn hàng và khóa bản ghi
-        $stmt = $this->db->prepare(
-            "SELECT id, status
-            FROM orders
-            WHERE id = :id
-            AND user_id = :user_id
-            FOR UPDATE"
-        );
-
-        $stmt->execute([
-            'id' => $orderId,
-            'user_id' => $userId
-        ]);
-
-        $order = $stmt->fetch();
-
-        // Không tồn tại hoặc không thuộc khách hàng
-        if (!$order) {
-            $this->db->rollBack();
+        if (
+            $orderId <= 0 ||
+            $userId <= 0 ||
+            $reason === '' ||
+            mb_strlen($reason, 'UTF-8') > 1000
+        ) {
             return false;
         }
 
-        // Chỉ cho phép hủy đơn đang chờ xác nhận
-        if ($order['status'] !== 'pending') {
-            $this->db->rollBack();
-            return false;
-        }
+        $this->db->beginTransaction();
 
-        // 2. Lấy danh sách sản phẩm trong đơn hàng
-        $itemStmt = $this->db->prepare(
-            "SELECT product_id, quantity
-             FROM order_items
-             WHERE order_id = :order_id"
-        );
+        try {
 
-        $itemStmt->execute([
-            'order_id' => $orderId
-        ]);
+            // 1. Kiểm tra đơn hàng
+            $stmt = $this->db->prepare(
+                "SELECT id, status
+                FROM orders
+                WHERE id = :id
+                AND user_id = :user_id
+                FOR UPDATE"
+            );
 
-        $items = $itemStmt->fetchAll();
-
-        // 3. Cập nhật trạng thái và lý do hủy
-        $updateStmt = $this->db->prepare(
-            "UPDATE orders
-             SET status = 'cancelled',
-                 cancellation_reason = :reason
-             WHERE id = :id
-             AND user_id = :user_id
-             AND status = 'pending'"
-        );
-
-        $updateStmt->execute([
-            'reason' => $reason,
-            'id' => $orderId,
-            'user_id' => $userId
-        ]);
-
-        if ($updateStmt->rowCount() !== 1) {
-            $this->db->rollBack();
-            return false;
-        }
-
-        // 4. Hoàn lại số lượng tồn kho
-        $stockStmt = $this->db->prepare(
-            "UPDATE products
-             SET stock = stock + :quantity
-             WHERE id = :id"
-        );
-
-        foreach ($items as $item) {
-            $stockStmt->execute([
-                'quantity' => (int) $item['quantity'],
-                'id' => (int) $item['product_id']
+            $stmt->execute([
+                'id' => $orderId,
+                'user_id' => $userId
             ]);
+
+            $order = $stmt->fetch();
+
+            if (!$order) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $status = $order['status'];
+
+            // Chỉ cho phép hủy pending hoặc gửi yêu cầu khi confirmed
+            if (!in_array($status, ['pending', 'confirmed'], true)) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            // 2. Xác định trạng thái mới
+            $newStatus = $status === 'pending'
+                ? 'cancelled'
+                : 'cancel_requested';
+
+            // 3. Cập nhật trạng thái và lý do
+            $updateStmt = $this->db->prepare(
+                "UPDATE orders
+                SET status = :status,
+                    cancellation_reason = :reason
+                WHERE id = :id
+                AND user_id = :user_id
+                AND status = :old_status"
+            );
+
+            $updateStmt->execute([
+                'status' => $newStatus,
+                'reason' => $reason,
+                'id' => $orderId,
+                'user_id' => $userId,
+                'old_status' => $status
+            ]);
+
+            if ($updateStmt->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            // 4. Chỉ hoàn kho nếu đơn hàng pending
+            if ($status === 'pending') {
+
+                $itemStmt = $this->db->prepare(
+                    "SELECT product_id, quantity
+                    FROM order_items
+                    WHERE order_id = :order_id"
+                );
+
+                $itemStmt->execute([
+                    'order_id' => $orderId
+                ]);
+
+                $items = $itemStmt->fetchAll();
+
+                $stockStmt = $this->db->prepare(
+                    "UPDATE products
+                    SET stock = stock + :quantity
+                    WHERE id = :id"
+                );
+
+                foreach ($items as $item) {
+                    $stockStmt->execute([
+                        'quantity' => (int) $item['quantity'],
+                        'id' => (int) $item['product_id']
+                    ]);
+                }
+            }
+
+            $this->db->commit();
+
+            return true;
+
+        } catch (\Throwable $e) {
+
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
         }
-
-        // 5. Hoàn tất giao dịch
-        $this->db->commit();
-
-        return true;
-
-    } catch (\Throwable $e) {
-
-        if ($this->db->inTransaction()) {
-            $this->db->rollBack();
-        }
-
-        throw $e;
     }
-}
+
+
+    /**
+     * Admin duyệt hoặc từ chối yêu cầu hủy đơn hàng
+     */
+    public function handleCancellationRequest(
+        int $orderId,
+        string $action
+    ): bool {
+
+        if (
+            $orderId <= 0 ||
+            !in_array($action, ['approve', 'reject'], true)
+        ) {
+            return false;
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+
+            // Khóa và kiểm tra đơn hàng
+            $stmt = $this->db->prepare(
+                "SELECT id, status
+                FROM orders
+                WHERE id = :id
+                FOR UPDATE"
+            );
+
+            $stmt->execute(['id' => $orderId]);
+
+            $order = $stmt->fetch();
+
+            if (
+                !$order ||
+                $order['status'] !== 'cancel_requested'
+            ) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            if ($action === 'approve') {
+
+                // Chỉ hoàn kho khi Admin đồng ý hủy
+                $itemStmt = $this->db->prepare(
+                    "SELECT product_id, quantity
+                    FROM order_items
+                    WHERE order_id = :order_id"
+                );
+
+                $itemStmt->execute([
+                    'order_id' => $orderId
+                ]);
+
+                $items = $itemStmt->fetchAll();
+
+                $updateStmt = $this->db->prepare(
+                    "UPDATE orders
+                    SET status = 'cancelled'
+                    WHERE id = :id
+                    AND status = 'cancel_requested'"
+                );
+
+                $updateStmt->execute([
+                    'id' => $orderId
+                ]);
+
+                if ($updateStmt->rowCount() !== 1) {
+                    $this->db->rollBack();
+                    return false;
+                }
+
+                $stockStmt = $this->db->prepare(
+                    "UPDATE products
+                    SET stock = stock + :quantity
+                    WHERE id = :id"
+                );
+
+                foreach ($items as $item) {
+                    $stockStmt->execute([
+                        'quantity' => (int) $item['quantity'],
+                        'id' => (int) $item['product_id']
+                    ]);
+                }
+
+            } else {
+
+                // Từ chối yêu cầu: trở lại đã xác nhận
+                $updateStmt = $this->db->prepare(
+                    "UPDATE orders
+                    SET status = 'confirmed'
+                    WHERE id = :id
+                    AND status = 'cancel_requested'"
+                );
+
+                $updateStmt->execute([
+                    'id' => $orderId
+                ]);
+
+                if ($updateStmt->rowCount() !== 1) {
+                    $this->db->rollBack();
+                    return false;
+                }
+            }
+
+            $this->db->commit();
+
+            return true;
+
+        } catch (\Throwable $e) {
+
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+
 
 
     /**
@@ -530,7 +660,8 @@ public function cancelByUser(
             'confirmed',
             'shipping',
             'completed',
-            'cancelled'
+            'cancelled',
+            'cancel_requested'
         ];
 
         if (!in_array($status, $allowedStatus, true)) {
@@ -550,4 +681,3 @@ public function cancelByUser(
     }
    
 }
-// Lấy thông tin

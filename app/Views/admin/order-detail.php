@@ -79,22 +79,51 @@
 
                 <div class="info-row">
                     <strong>Trạng thái:</strong>
-                    <span class="status">
-                        <?php
-                        $statuses = [
-                            'pending' => 'Chờ xử lý',
-                            'confirmed' => 'Đã xác nhận',
-                            'shipping' => 'Đang giao',
-                            'completed' => 'Hoàn thành',
-                            'cancelled' => 'Đã hủy'
-                        ];
 
-                        echo htmlspecialchars(
-                            $statuses[$order['status']]
-                            ?? $order['status']
-                        );
-                        ?>
-                    </span>
+                    <form action="/admin/orders/status" method="POST" class="status-form">
+
+                        <input
+                            type="hidden"
+                            name="id"
+                            value="<?= (int) $order['id'] ?>"
+                        >
+
+                        <select name="status">
+                            <option value="pending"
+                                <?= $order['status'] === 'pending' ? 'selected' : '' ?>>
+                                Chờ xử lý
+                            </option>
+
+                            <option value="confirmed"
+                                <?= $order['status'] === 'confirmed' ? 'selected' : '' ?>>
+                                Đã xác nhận
+                            </option>
+
+                            <option value="shipping"
+                                <?= $order['status'] === 'shipping' ? 'selected' : '' ?>>
+                                Đang giao
+                            </option>
+
+                            <option value="completed"
+                                <?= $order['status'] === 'completed' ? 'selected' : '' ?>>
+                                Hoàn thành
+                            </option>
+
+                            <option value="cancelled"
+                                <?= $order['status'] === 'cancelled' ? 'selected' : '' ?>>
+                                Đã hủy
+                            </option>
+                            <option value="cancel_requested" disabled
+                                <?= $order['status'] === 'cancel_requested'? 'selected': '' ?>>
+                                Chờ duyệt hủy
+                            </option>
+                        </select>
+
+                        <button type="submit" class="update-btn">
+                            Cập nhật trạng thái
+                        </button>
+
+                    </form>
                 </div>
 
                 <div class="info-row">
@@ -120,7 +149,11 @@
 
                 <!-- Lý do hủy đơn hàng -->
                 <?php if (
-                    $order['status'] === 'cancelled'
+                    in_array(
+                        $order['status'],
+                        ['cancel_requested', 'cancelled'],
+                        true
+                    )
                     && !empty($order['cancellation_reason'])
                 ): ?>
                     <div class="cancellation-reason">
@@ -136,6 +169,29 @@
                                 'UTF-8'
                             )) ?>
                         </p>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (($order['status'] ?? '') === 'cancel_requested'): ?>
+                    <div class="cancellation-actions">
+                        <h3>Yêu cầu hủy đơn hàng</h3>
+                        <p>Khách hàng đang chờ xác nhận yêu cầu hủy đơn.</p>
+
+                        <form method="POST" action="/admin/orders/cancel"
+                            onsubmit="return confirm('Bạn có chắc chắn muốn duyệt yêu cầu này?');">
+                            <input type="hidden" name="id"
+                                value="<?= (int)$order['id'] ?>">
+
+                            <button type="submit" name="action" value="approve"
+                                    class="approve-btn">
+                                Duyệt hủy đơn
+                            </button>
+
+                            <button type="submit" name="action" value="reject"
+                                    class="reject-btn">
+                                Từ chối
+                            </button>
+                        </form>
                     </div>
                 <?php endif; ?>
             </div>
@@ -420,5 +476,64 @@ tfoot {
     line-height: 1.6;
     overflow-wrap: anywhere;
     white-space: normal;
+}
+
+.status-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.status-form select {
+    padding: 9px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.update-btn {
+    padding: 9px 15px;
+    border: none;
+    border-radius: 6px;
+    background: #ffc107;
+    color: #212529;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.update-btn:hover {
+    background: #e0a800;
+}
+
+.cancellation-actions {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+.cancellation-actions form {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.approve-btn,
+.reject-btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    cursor: pointer;
+}
+
+.approve-btn {
+    background: #198754;
+}
+
+.reject-btn {
+    background: #dc3545;
 }
 </style>

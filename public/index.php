@@ -247,6 +247,11 @@ $router->post(
     'AdminController@updateOrderStatus'
 );
 
+$router->post(
+    '/admin/orders/cancel',
+    'AdminController@handleCancellationRequest'
+);
+
 /*
 |--------------------------------------------------------------------------
 | QUẢN LÝ NGƯỜI DÙNG

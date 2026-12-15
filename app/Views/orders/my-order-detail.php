@@ -8,7 +8,8 @@ $statusText = [
     'confirmed' => 'Đã xác nhận',
     'shipping' => 'Đang giao hàng',
     'completed' => 'Hoàn thành',
-    'cancelled' => 'Đã hủy'
+    'cancelled' => 'Đã hủy',
+    'cancel_requested' => 'Chờ duyệt hủy'
 ];
 
 $statusClass = [
@@ -16,7 +17,8 @@ $statusClass = [
     'confirmed' => 'bg-info text-dark',
     'shipping' => 'bg-primary',
     'completed' => 'bg-success',
-    'cancelled' => 'bg-danger'
+    'cancelled' => 'bg-danger',
+    'cancel_requested' => 'bg-secondary'
 ];
 
 $stepKeys = ['pending', 'confirmed', 'shipping', 'completed'];
@@ -27,198 +29,6 @@ if ($currentStep === false) {
 }
 
 ?>
-
-<style>
-/* =====================================
-   ORDER DETAIL - NEXO TECH
-===================================== */
-
-.order-detail {
-    color: #212529;
-}
-
-.order-detail .card {
-    border: none;
-    border-radius: 14px;
-    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
-}
-
-.order-detail .card-header {
-    background: #fff;
-    border-bottom: 1px solid #f0f0f0;
-    padding: 18px 22px;
-    border-radius: 14px 14px 0 0;
-}
-
-.order-detail .card-body {
-    padding: 24px;
-}
-
-.order-heading {
-    background: linear-gradient(135deg, #171c24, #26384d);
-    color: white;
-    padding: 28px;
-    border-radius: 16px;
-}
-
-.order-heading p {
-    color: #b8c5d3;
-}
-
-.order-info-item {
-    background: #f8f9fa;
-    border-radius: 10px;
-    padding: 16px;
-    height: 100%;
-}
-
-.order-info-item .info-icon {
-    width: 38px;
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #e7f8fc;
-    color: #0d9dbb;
-    border-radius: 10px;
-    font-size: 18px;
-    margin-bottom: 12px;
-}
-
-.order-info-item small {
-    color: #777;
-}
-
-.order-info-item strong {
-    display: block;
-    margin-top: 5px;
-    word-break: break-word;
-}
-
-.order-detail .table th {
-    font-size: 13px;
-    color: #666;
-    font-weight: 600;
-    padding: 16px;
-    white-space: nowrap;
-}
-
-.order-detail .table td {
-    padding: 18px 16px;
-}
-
-.order-total {
-    background: #f8f9fa;
-    border-radius: 12px;
-    padding: 20px;
-}
-
-.order-total-price {
-    font-size: 25px;
-    font-weight: 800;
-    color: #dc3545;
-}
-
-.order-step {
-    position: relative;
-    text-align: center;
-    flex: 1;
-    z-index: 1;
-}
-
-.order-step .step-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #e9ecef;
-    color: #999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 12px;
-    font-size: 20px;
-}
-
-.order-step.active .step-icon {
-    background: #0d6efd;
-    color: white;
-}
-
-.order-step.current .step-icon {
-    background: #0dcaf0;
-    color: #fff;
-    box-shadow: 0 0 0 5px rgba(13,202,240,0.15);
-}
-
-.order-step.completed .step-icon {
-    background: #198754;
-    color: white;
-}
-
-.order-step small {
-    font-size: 12px;
-    color: #777;
-    display: block;
-}
-
-.order-step.active small {
-    color: #212529;
-    font-weight: 600;
-}
-
-.order-progress {
-    display: flex;
-    justify-content: space-between;
-    position: relative;
-    gap: 8px;
-}
-
-.order-progress::before {
-    content: "";
-    position: absolute;
-    height: 3px;
-    background: #e9ecef;
-    top: 23px;
-    left: 12%;
-    right: 12%;
-    z-index: 0;
-}
-
-.order-cancelled {
-    background: #fff1f1;
-    color: #dc3545;
-    padding: 18px;
-    border-radius: 12px;
-}
-
-@media (max-width: 576px) {
-    .order-heading {
-        padding: 20px;
-    }
-
-    .order-detail .card-body {
-        padding: 16px;
-    }
-
-    .order-step .step-icon {
-        width: 38px;
-        height: 38px;
-        font-size: 16px;
-    }
-
-    .order-progress::before {
-        top: 19px;
-    }
-
-    .order-step small {
-        font-size: 10px;
-    }
-
-    .order-total-price {
-        font-size: 21px;
-    }
-}
-</style>
 
 <div class="order-detail">
 
@@ -556,22 +366,32 @@ if ($currentStep === false) {
 
             <?php if ($status === 'cancelled'): ?>
 
-                <div class="order-cancelled">
+            <div class="order-cancelled">
+                <h6 class="fw-bold mb-2">
+                    <i class="bi bi-x-circle-fill me-2"></i>
+                    Đơn hàng đã bị hủy
+                </h6>
 
-                    <h6 class="fw-bold mb-2">
+                <p class="mb-0 small">
+                    Đơn hàng này đã kết thúc với trạng thái đã hủy.
+                </p>
+            </div>
 
-                        <i class="bi bi-x-circle-fill me-2"></i>
-                        Đơn hàng đã bị hủy
+        <?php elseif ($status === 'cancel_requested'): ?>
 
-                    </h6>
+            <div class="alert alert-warning mb-0">
+                <h6 class="fw-bold">
+                    <i class="bi bi-clock-history me-2"></i>
+                    Yêu cầu hủy đang chờ duyệt
+                </h6>
 
-                    <p class="mb-0 small">
-                        Đơn hàng này đã kết thúc với trạng thái đã hủy.
-                    </p>
+                <p class="mb-0">
+                    Yêu cầu hủy đơn hàng của bạn đã được gửi đến Admin.
+                    Vui lòng chờ kết quả xét duyệt.
+                </p>
+            </div>
 
-                </div>
-
-            <?php else: ?>
+        <?php else: ?>
 
                 <div class="order-progress">
 
@@ -615,6 +435,27 @@ if ($currentStep === false) {
 
             <?php endif; ?>
 
+            <?php if (!empty($order['cancellation_reason'])): ?>
+
+            <div class="card mb-4">
+                <div class="card-body">
+
+                    <h6 class="fw-bold text-danger mb-2">
+                        <i class="bi bi-chat-left-text me-2"></i>
+                        Lý do yêu cầu hủy
+                    </h6>
+
+                    <p class="mb-0">
+                        <?= nl2br(htmlspecialchars(
+                            $order['cancellation_reason']
+                        )) ?>
+                    </p>
+
+                </div>
+            </div>
+
+        <?php endif; ?>
+
         </div>
 
     </div>
@@ -634,3 +475,195 @@ if ($currentStep === false) {
     </div>
 
 </div>
+
+<style>
+/* =====================================
+   ORDER DETAIL - NEXO TECH
+===================================== */
+
+.order-detail {
+    color: #212529;
+}
+
+.order-detail .card {
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
+}
+
+.order-detail .card-header {
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 18px 22px;
+    border-radius: 14px 14px 0 0;
+}
+
+.order-detail .card-body {
+    padding: 24px;
+}
+
+.order-heading {
+    background: linear-gradient(135deg, #171c24, #26384d);
+    color: white;
+    padding: 28px;
+    border-radius: 16px;
+}
+
+.order-heading p {
+    color: #b8c5d3;
+}
+
+.order-info-item {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 16px;
+    height: 100%;
+}
+
+.order-info-item .info-icon {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e7f8fc;
+    color: #0d9dbb;
+    border-radius: 10px;
+    font-size: 18px;
+    margin-bottom: 12px;
+}
+
+.order-info-item small {
+    color: #777;
+}
+
+.order-info-item strong {
+    display: block;
+    margin-top: 5px;
+    word-break: break-word;
+}
+
+.order-detail .table th {
+    font-size: 13px;
+    color: #666;
+    font-weight: 600;
+    padding: 16px;
+    white-space: nowrap;
+}
+
+.order-detail .table td {
+    padding: 18px 16px;
+}
+
+.order-total {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.order-total-price {
+    font-size: 25px;
+    font-weight: 800;
+    color: #dc3545;
+}
+
+.order-step {
+    position: relative;
+    text-align: center;
+    flex: 1;
+    z-index: 1;
+}
+
+.order-step .step-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #e9ecef;
+    color: #999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    font-size: 20px;
+}
+
+.order-step.active .step-icon {
+    background: #0d6efd;
+    color: white;
+}
+
+.order-step.current .step-icon {
+    background: #0dcaf0;
+    color: #fff;
+    box-shadow: 0 0 0 5px rgba(13,202,240,0.15);
+}
+
+.order-step.completed .step-icon {
+    background: #198754;
+    color: white;
+}
+
+.order-step small {
+    font-size: 12px;
+    color: #777;
+    display: block;
+}
+
+.order-step.active small {
+    color: #212529;
+    font-weight: 600;
+}
+
+.order-progress {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    gap: 8px;
+}
+
+.order-progress::before {
+    content: "";
+    position: absolute;
+    height: 3px;
+    background: #e9ecef;
+    top: 23px;
+    left: 12%;
+    right: 12%;
+    z-index: 0;
+}
+
+.order-cancelled {
+    background: #fff1f1;
+    color: #dc3545;
+    padding: 18px;
+    border-radius: 12px;
+}
+
+@media (max-width: 576px) {
+    .order-heading {
+        padding: 20px;
+    }
+
+    .order-detail .card-body {
+        padding: 16px;
+    }
+
+    .order-step .step-icon {
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+    }
+
+    .order-progress::before {
+        top: 19px;
+    }
+
+    .order-step small {
+        font-size: 10px;
+    }
+
+    .order-total-price {
+        font-size: 21px;
+    }
+}
+</style>

@@ -141,6 +141,16 @@
                                                 >
                                                     Đã hủy
                                                 </option>
+
+                                                <option
+                                                    value="cancel_requested"
+                                                    disabled
+                                                    <?= $order['status'] === 'cancel_requested'
+                                                        ? 'selected'
+                                                        : '' ?>
+                                                >
+                                                    Chờ duyệt hủy
+                                                </option>
                                             </select>
 
                                             <button

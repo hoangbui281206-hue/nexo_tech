@@ -24,7 +24,8 @@ $statusText = [
     'confirmed' => 'Đã xác nhận',
     'shipping' => 'Đang giao hàng',
     'completed' => 'Hoàn thành',
-    'cancelled' => 'Đã hủy'
+    'cancelled' => 'Đã hủy',
+    'cancel_requested' => 'Chờ duyệt hủy'
 ];
 
 $statusClass = [
@@ -32,7 +33,8 @@ $statusClass = [
     'confirmed' => 'info text-dark',
     'shipping' => 'primary',
     'completed' => 'success',
-    'cancelled' => 'danger'
+    'cancelled' => 'danger',
+    'cancel_requested' => 'secondary'
 ];
 ?>
 
@@ -293,7 +295,7 @@ $statusClass = [
                                             </a>
 
                                             <!-- NÚT HỦY ĐƠN -->
-                                            <?php if ($status === 'pending'): ?>
+                                            <?php if (in_array($status, ['pending', 'confirmed'], true)): ?>
 
                                                 <button
                                                     type="button"
@@ -302,8 +304,7 @@ $statusClass = [
                                                     data-bs-target="#cancelModal<?= (int) $order['id'] ?>">
 
                                                     <i class="bi bi-x-circle me-1"></i>
-                                                    Hủy đơn
-
+                                                    <?= $status === 'pending' ? 'Hủy đơn' : 'Yêu cầu hủy' ?>
                                                 </button>
 
                                             <?php endif; ?>
@@ -327,87 +328,98 @@ $statusClass = [
                 </div>
                     
                 <?php foreach ($orders as $order): ?>
-    <?php if (($order['status'] ?? 'pending') === 'pending'): ?>
+                
+                <?php if (in_array($order['status'] ?? 'pending',['pending', 'confirmed'], true)): ?>
+                <div
+                    class="modal fade"
+                    id="cancelModal<?= (int) $order['id'] ?>"
+                    tabindex="-1"
+                    aria-hidden="true">
 
-        <div
-            class="modal fade"
-            id="cancelModal<?= (int) $order['id'] ?>"
-            tabindex="-1"
-            aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow">
 
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow">
+                            <form action="/my-orders/cancel" method="POST">
 
-                    <form action="/my-orders/cancel" method="POST">
+                                <div class="modal-header">
+                                    <h5 class="modal-title fw-bold text-danger">
+                                        <i class="bi bi-exclamation-circle me-2"></i>
+                                        Hủy đơn hàng #<?= (int) $order['id'] ?>
+                                    </h5>
 
-                        <div class="modal-header">
-                            <h5 class="modal-title fw-bold text-danger">
-                                <i class="bi bi-exclamation-circle me-2"></i>
-                                Hủy đơn hàng #<?= (int) $order['id'] ?>
-                            </h5>
+                                    <button
+                                        type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal">
+                                    </button>
+                                </div>
 
-                            <button
-                                type="button"
-                                class="btn-close"
-                                data-bs-dismiss="modal">
-                            </button>
+                                <div class="modal-body">
+                                    <p class="text-muted">
+                                        <?php if (($order['status'] ?? '') === 'pending'): ?>
+                                            Bạn có chắc chắn muốn hủy đơn hàng này không?
+                                            Vui lòng cho biết lý do.
+                                        <?php else: ?>
+                                            Đơn hàng đã được xác nhận. Yêu cầu hủy của bạn
+                                            sẽ được gửi đến Admin để xem xét và phê duyệt.
+                                        <?php endif; ?>
+                                    </p>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">
+                                            Lý do hủy đơn hàng
+                                            <span class="text-danger">*</span>
+                                        </label>
+
+                                        <textarea
+                                            name="cancellation_reason"
+                                            class="form-control"
+                                            rows="4"
+                                            maxlength="1000"
+                                            placeholder="Nhập lý do bạn muốn hủy đơn hàng..."
+                                            required></textarea>
+                                    </div>
+
+                                    <input
+                                        type="hidden"
+                                        name="order_id"
+                                        value="<?= (int) $order['id'] ?>">
+
+                                    <div class="alert alert-warning small mb-0">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        <?php if (($order['status'] ?? '') === 'pending'): ?>
+                                            Đơn hàng sẽ được hủy ngay sau khi bạn xác nhận.
+                                        <?php else: ?>
+                                            Đơn hàng chỉ được hủy khi Admin chấp thuận yêu cầu.
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button
+                                        type="button"
+                                        class="btn btn-light"
+                                        data-bs-dismiss="modal">
+                                        Quay lại
+                                    </button>
+
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="bi bi-x-circle me-1"></i>
+                                        <?= ($order['status'] ?? '') === 'pending'
+                                            ? 'Xác nhận hủy'
+                                            : 'Gửi yêu cầu hủy' ?>
+                                    </button>
+                                </div>
+
+                            </form>
+
                         </div>
-
-                        <div class="modal-body">
-                            <p class="text-muted">
-                                Bạn có chắc chắn muốn hủy đơn hàng này không?
-                                Vui lòng cho biết lý do.
-                            </p>
-
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">
-                                    Lý do hủy đơn hàng
-                                    <span class="text-danger">*</span>
-                                </label>
-
-                                <textarea
-                                    name="cancellation_reason"
-                                    class="form-control"
-                                    rows="4"
-                                    maxlength="1000"
-                                    placeholder="Nhập lý do bạn muốn hủy đơn hàng..."
-                                    required></textarea>
-                            </div>
-
-                            <input
-                                type="hidden"
-                                name="order_id"
-                                value="<?= (int) $order['id'] ?>">
-
-                            <div class="alert alert-warning small mb-0">
-                                <i class="bi bi-info-circle me-1"></i>
-                                Đơn hàng sau khi hủy sẽ không thể khôi phục
-                                bằng chức năng này.
-                            </div>
-                        </div>
-
-                        <div class="modal-footer">
-                            <button
-                                type="button"
-                                class="btn btn-light"
-                                data-bs-dismiss="modal">
-                                Quay lại
-                            </button>
-
-                            <button type="submit" class="btn btn-danger">
-                                <i class="bi bi-x-circle me-1"></i>
-                                Xác nhận hủy
-                            </button>
-                        </div>
-
-                    </form>
-
+                    </div>
                 </div>
-            </div>
-        </div>
 
-    <?php endif; ?>
-<?php endforeach; ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+
             </div>
 
         <?php endif; ?>

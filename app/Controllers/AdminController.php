@@ -361,8 +361,7 @@ class AdminController extends BaseController
             'pending',
             'confirmed',
             'shipping',
-            'completed',
-            'cancelled'
+            'completed'
         ];
 
         if (
@@ -395,7 +394,8 @@ class AdminController extends BaseController
             'confirmed' => 'Đã xác nhận',
             'shipping'  => 'Đang giao hàng',
             'completed' => 'Hoàn thành',
-            'cancelled' => 'Đã hủy'
+            'cancelled' => 'Đã hủy',
+            'cancel_requested' => 'Chờ duyệt hủy'
         ];
 
         // Quy định các trạng thái được phép chuyển
@@ -404,7 +404,8 @@ class AdminController extends BaseController
             'confirmed' => ['shipping', 'cancelled'],
             'shipping' => ['completed'],
             'completed' => [],
-            'cancelled' => []
+            'cancelled' => [],
+            'cancel_requested' => []
         ];
 
         // Kiểm tra quy trình chuyển trạng thái
@@ -470,6 +471,63 @@ class AdminController extends BaseController
 
         $this->redirect('/admin/orders');
     }
+
+
+    /**
+     * Admin duyệt hoặc từ chối yêu cầu hủy đơn hàng
+     */
+    public function handleCancellationRequest(): void
+    {
+        $this->checkAdmin();
+
+        $id = (int) ($_POST['id'] ?? 0);
+        $action = trim($_POST['action'] ?? '');
+
+        if (
+            $id <= 0 ||
+            !in_array($action, ['approve', 'reject'], true)
+        ) {
+            $_SESSION['flash'] = 'Dữ liệu không hợp lệ.';
+            $this->redirect('/admin/orders');
+            return;
+        }
+
+        try {
+
+            $orderModel = new Order();
+
+            $result = $orderModel->handleCancellationRequest(
+                $id,
+                $action
+            );
+
+            if ($result) {
+
+                $_SESSION['flash'] = $action === 'approve'
+                    ? 'Đã duyệt hủy đơn hàng #' . $id . ' và hoàn lại tồn kho.'
+                    : 'Đã từ chối yêu cầu hủy đơn hàng #' . $id . '.';
+
+            } else {
+
+                $_SESSION['flash'] =
+                    'Không thể xử lý. Đơn hàng không tồn tại hoặc không còn chờ duyệt.';
+            }
+
+        } catch (\Throwable $e) {
+
+            error_log(
+                'Lỗi xử lý yêu cầu hủy đơn hàng #' . $id
+                . ': ' . $e->getMessage()
+            );
+
+            $_SESSION['flash'] =
+                'Đã xảy ra lỗi khi xử lý yêu cầu hủy.';
+        }
+
+        $this->redirect('/admin/orders/detail?id=' . $id);
+        return;
+    }
+
 
     /**
      * Trang quản lý doanh thu

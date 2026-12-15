@@ -408,8 +408,9 @@ class OrderController extends BaseController
         );
     }
 
+    
     /**
-     * Khách hàng hủy đơn hàng
+     * Khách hàng gửi yêu cầu hủy đơn hàng
      */
     public function cancelOrder(): void
     {
@@ -429,27 +430,52 @@ class OrderController extends BaseController
         }
 
         if (mb_strlen($reason, 'UTF-8') > 1000) {
-            $_SESSION['flash'] = 'Lý do hủy không được vượt quá 1000 ký tự.';
+            $_SESSION['flash'] =
+                'Lý do hủy không được vượt quá 1000 ký tự.';
+
             $this->redirect('/my-orders');
             return;
         }
 
         try {
-
             $orderModel = new Order();
+
+            $userId = (int) $_SESSION['user']['id'];
+
+            // Lấy trạng thái đơn hàng trước khi gửi yêu cầu
+            $order = $orderModel->findByUser($orderId, $userId);
+
+            if (!$order) {
+                $_SESSION['flash'] =
+                    'Không tìm thấy đơn hàng hoặc bạn không có quyền truy cập.';
+
+                $this->redirect('/my-orders');
+                return;
+            }
+
+            $oldStatus = $order['status'];
 
             $result = $orderModel->cancelByUser(
                 $orderId,
-                (int) $_SESSION['user']['id'],
+                $userId,
                 $reason
             );
 
             if ($result) {
-                $_SESSION['flash'] =
-                    'Hủy đơn hàng #' . $orderId . ' thành công!';
+
+                if ($oldStatus === 'pending') {
+                    $_SESSION['flash'] =
+                        'Hủy đơn hàng #' . $orderId . ' thành công!';
+
+                } elseif ($oldStatus === 'confirmed') {
+                    $_SESSION['flash'] =
+                        'Đã gửi yêu cầu hủy đơn hàng #' . $orderId
+                        . '. Vui lòng chờ Admin xác nhận.';
+                }
+
             } else {
                 $_SESSION['flash'] =
-                    'Không thể hủy đơn hàng. Đơn hàng không tồn tại hoặc không còn ở trạng thái chờ xác nhận.';
+                    'Không thể hủy đơn hàng. Trạng thái đơn hàng không cho phép thực hiện thao tác này.';
             }
 
         } catch (\Throwable $e) {
@@ -457,12 +483,13 @@ class OrderController extends BaseController
             error_log('Lỗi hủy đơn hàng: ' . $e->getMessage());
 
             $_SESSION['flash'] =
-                'Đã xảy ra lỗi khi hủy đơn hàng. Vui lòng thử lại.';
+                'Đã xảy ra lỗi khi gửi yêu cầu hủy đơn hàng.';
         }
 
         $this->redirect('/my-orders');
         return;
     }
+
 
 
     /**
