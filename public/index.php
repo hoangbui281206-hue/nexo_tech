@@ -196,6 +196,11 @@ $router->post(
 */
 
 $router->get(
+    '/admin/inventory',
+    'AdminVariantController@inventory'
+);
+
+$router->get(
     '/admin/variants',
     'AdminVariantController@index'
 );

@@ -12,6 +12,7 @@
         <a href="/admin/orders">📦 Quản lý đơn hàng</a>
         <a href="/admin/revenue">💰 Quản lý doanh thu</a>
         <a href="/admin/users">👥 Quản lý người dùng</a>
+        <a href="/admin/inventory">📦 Thống kê tồn kho</a>
         <hr>
         <a href="/">🏠 Về trang chủ</a>
 
@@ -303,7 +304,6 @@
 .admin-sidebar a.active {
     background: #ffc107;
     color: #212529;
-    font-weight: 600;
 }
 
 .admin-sidebar hr {

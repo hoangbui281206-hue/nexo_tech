@@ -423,4 +423,32 @@ class AdminVariantController extends BaseController
             unlink($filePath);
         }
     }
+
+    /**
+     * Trang thống kê tồn kho
+     */
+    public function inventory(): void
+    {
+        $this->requireAdmin();
+
+        $keyword = trim($_GET['keyword'] ?? '');
+        $filter = trim($_GET['filter'] ?? '');
+
+        $variantModel = new ProductVariant();
+
+        $stats = $variantModel->getInventoryStats();
+
+        $variants = $variantModel->getInventoryList(
+            $keyword,
+            $filter
+        );
+
+        $this->view('admin/inventory', [
+            'stats' => $stats,
+            'variants' => $variants,
+            'keyword' => $keyword,
+            'filter' => $filter
+        ]);
+    }
+
 }

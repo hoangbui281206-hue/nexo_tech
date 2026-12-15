@@ -20,6 +20,22 @@ class OrderController extends BaseController
 
         $cart = $_SESSION['cart'] ?? [];
 
+        // Kiểm tra dữ liệu sản phẩm trong giỏ hàng
+        foreach ($cart as $item) {
+
+            if (
+                empty($item['product_id']) ||
+                empty($item['quantity']) ||
+                !isset($item['variant_id'])
+            ) {
+                $_SESSION['flash'] =
+                    'Dữ liệu giỏ hàng không hợp lệ. Vui lòng kiểm tra lại.';
+
+                $this->redirect('/cart');
+                return;
+            }
+        }
+
         if (empty($cart)) {
             $_SESSION['flash'] = 'Giỏ hàng đang trống.';
             $this->redirect('/cart');

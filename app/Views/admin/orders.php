@@ -11,6 +11,7 @@
         <a href="/admin/orders" class="active">📦 Quản lý đơn hàng</a>
         <a href="/admin/revenue">💰 Quản lý doanh thu</a>
         <a href="/admin/users">👥 Quản lý người dùng</a>
+        <a href="/admin/inventory">📦 Thống kê tồn kho</a>
 
         <hr>
 
@@ -135,6 +136,7 @@
 
                                                 <option
                                                     value="cancelled"
+                                                    disabled
                                                     <?= $order['status'] === 'cancelled'
                                                         ? 'selected'
                                                         : '' ?>

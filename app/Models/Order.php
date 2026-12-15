@@ -87,80 +87,134 @@ class Order extends BaseModel
 
             $orderId = (int) $this->db->lastInsertId();
 
-            /*
-             * Lưu chi tiết sản phẩm
-             */
-            $itemStmt = $this->db->prepare(
-                "INSERT INTO order_items (
-                    order_id,
-                    product_id,
-                    product_name,
-                    price,
-                    quantity
-                ) VALUES (
-                    :order_id,
-                    :product_id,
-                    :product_name,
-                    :price,
-                    :quantity
-                )"
-            );
+            
+/*
+ * Lưu chi tiết sản phẩm
+ */
+$itemStmt = $this->db->prepare(
+    "INSERT INTO order_items (
+        order_id,
+        product_id,
+        variant_id,
+        product_name,
+        price,
+        quantity
+    ) VALUES (
+        :order_id,
+        :product_id,
+        :variant_id,
+        :product_name,
+        :price,
+        :quantity
+    )"
+);
 
-            /*
-             * Trừ số lượng tồn kho
-             */
-            $stockStmt = $this->db->prepare(
-                "UPDATE products
-                 SET stock = stock - :quantity_sub
-                 WHERE id = :id
-                 AND stock >= :quantity_check"
-            );
+foreach ($cart as $id => $item) {
 
-            foreach ($cart as $id => $item) {
-                $productId = (int) ($item['id'] ?? $id);
-                $productName = trim(
-                    (string) ($item['name'] ?? '')
-                );
-                $price = (float) ($item['price'] ?? 0);
-                $quantity = (int) ($item['quantity'] ?? 0);
+    $productId = (int) (
+        $item['product_id'] ?? $item['id'] ?? $id
+    );
 
-                if (
-                    $productId <= 0
-                    || $productName === ''
-                    || $quantity <= 0
-                ) {
-                    throw new \RuntimeException(
-                        'Thông tin sản phẩm không hợp lệ.'
-                    );
-                }
+    $variantId = isset($item['variant_id'])
+        ? (int) $item['variant_id']
+        : null;
+    // Kiểm tra sản phẩm có biến thể hay không
+$checkVariantStmt = $this->db->prepare(
+    "SELECT COUNT(*)
+     FROM product_variants
+     WHERE product_id = :product_id"
+);
 
-                /*
-                 * Kiểm tra và trừ tồn kho
-                 */
-                $stockStmt->execute([
-                    'quantity_sub' => $quantity,
-                    'id' => $productId,
-                    'quantity_check' => $quantity
-                ]);
+$checkVariantStmt->execute([
+    'product_id' => $productId
+]);
 
-                if ($stockStmt->rowCount() !== 1) {
-                    throw new \RuntimeException(
-                        'Sản phẩm "' . $productName
-                        . '" không đủ số lượng trong kho.'
-                    );
-                }
+$variantCount = (int) $checkVariantStmt->fetchColumn();
 
-                /*
-                 * Lưu sản phẩm vào đơn hàng
-                 */
-                $itemStmt->execute([
-                    'order_id' => $orderId,
-                    'product_id' => $productId,
-                    'product_name' => $productName,
-                    'price' => $price,
-                    'quantity' => $quantity
-                ]);
-            }
+// Sản phẩm có biến thể nhưng chưa chọn biến thể
+if ($variantCount > 0 && $variantId === null) {
+    throw new \RuntimeException(
+        'Vui lòng chọn phiên bản cho sản phẩm: ' . $item['name']
+    );
+}
+    $productName = trim(
+        (string) ($item['name'] ?? '')
+    );
+
+    $price = (float) ($item['price'] ?? 0);
+    $quantity = (int) ($item['quantity'] ?? 0);
+
+    if (
+        $productId <= 0 ||
+        $productName === '' ||
+        $quantity <= 0 ||
+        $price < 0
+    ) {
+        throw new \RuntimeException(
+            'Thông tin sản phẩm không hợp lệ.'
+        );
+    }
+
+    /*
+     * Trừ tồn kho theo biến thể
+     */
+    if ($variantId !== null) {
+
+        $stockStmt = $this->db->prepare(
+            "UPDATE product_variants
+             SET stock = stock - :quantity_sub
+             WHERE id = :variant_id
+             AND product_id = :product_id
+             AND status = 1
+             AND stock >= :quantity_check"
+        );
+
+        $stockStmt->execute([
+            'quantity_sub' => $quantity,
+            'variant_id' => $variantId,
+            'product_id' => $productId,
+            'quantity_check' => $quantity
+        ]);
+
+    } else {
+
+        /*
+         * Sản phẩm không có biến thể
+         */
+        $stockStmt = $this->db->prepare(
+            "UPDATE products
+             SET stock = stock - :quantity_sub
+             WHERE id = :product_id
+             AND stock >= :quantity_check"
+        );
+
+        $stockStmt->execute([
+            'quantity_sub' => $quantity,
+            'product_id' => $productId,
+            'quantity_check' => $quantity
+        ]);
+    }
+
+    if ($stockStmt->rowCount() !== 1) {
+        throw new \RuntimeException(
+            'Sản phẩm "' . $productName
+            . '" không đủ số lượng trong kho.'
+        );
+    }
+
+    /*
+     * Lưu sản phẩm vào đơn hàng
+     */
+    $itemStmt->execute([
+        'order_id' => $orderId,
+        'product_id' => $productId,
+        'variant_id' => $variantId,
+        'product_name' => $productName,
+        'price' => $price,
+        'quantity' => $quantity
+    ]);
+}
+
 
             $this->db->commit();
 
@@ -597,12 +651,12 @@ class Order extends BaseModel
                 $this->db->rollBack();
                 return false;
             }
-
+            
             // 4. Chỉ hoàn kho nếu đơn hàng pending
             if ($status === 'pending') {
 
                 $itemStmt = $this->db->prepare(
-                    "SELECT product_id, quantity
+                    "SELECT product_id, variant_id, quantity
                     FROM order_items
                     WHERE order_id = :order_id"
                 );
@@ -613,19 +667,54 @@ class Order extends BaseModel
 
                 $items = $itemStmt->fetchAll();
 
-                $stockStmt = $this->db->prepare(
-                    "UPDATE products
-                    SET stock = stock + :quantity
-                    WHERE id = :id"
-                );
-
                 foreach ($items as $item) {
-                    $stockStmt->execute([
-                        'quantity' => (int) $item['quantity'],
-                        'id' => (int) $item['product_id']
-                    ]);
+
+                    $productId = (int) $item['product_id'];
+                    $variantId = $item['variant_id'] !== null
+                    ? (int) $item['variant_id']
+                    : null;
+
+                    $quantity = (int) $item['quantity'];
+
+                    if ($variantId !== null) {
+
+                        // Hoàn kho biến thể
+                        $stockStmt = $this->db->prepare(
+                            "UPDATE product_variants
+                            SET stock = stock + :quantity
+                            WHERE id = :variant_id
+                            AND product_id = :product_id"
+                        );
+
+                        $stockStmt->execute([
+                            'quantity' => $quantity,
+                            'variant_id' => $variantId,
+                            'product_id' => $productId
+                        ]);
+
+                    } else {
+
+                        // Hoàn kho sản phẩm không có biến thể
+                        $stockStmt = $this->db->prepare(
+                            "UPDATE products
+                            SET stock = stock + :quantity
+                            WHERE id = :product_id"
+                        );
+
+                        $stockStmt->execute([
+                            'quantity' => $quantity,
+                            'product_id' => $productId
+                        ]);
+                    }
+
+                    if ($stockStmt->rowCount() !== 1) {
+                        throw new \RuntimeException(
+                            'Không thể hoàn tồn kho sản phẩm ID ' . $productId
+                        );
+                    }
                 }
             }
+
 
             $this->db->commit();
 
@@ -641,8 +730,7 @@ class Order extends BaseModel
         }
     }
 
-
-    /**
+     /**
      * Admin duyệt hoặc từ chối yêu cầu hủy đơn hàng
      */
     public function handleCancellationRequest(
@@ -683,9 +771,9 @@ class Order extends BaseModel
 
             if ($action === 'approve') {
 
-                // Chỉ hoàn kho khi Admin đồng ý hủy
+                // Lấy danh sách sản phẩm và biến thể trong đơn
                 $itemStmt = $this->db->prepare(
-                    "SELECT product_id, quantity
+                    "SELECT product_id, variant_id, quantity
                     FROM order_items
                     WHERE order_id = :order_id"
                 );
@@ -694,8 +782,9 @@ class Order extends BaseModel
                     'order_id' => $orderId
                 ]);
 
-                $items = $itemStmt->fetchAll();
+                $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
+                // Cập nhật trạng thái đơn hàng
                 $updateStmt = $this->db->prepare(
                     "UPDATE orders
                     SET status = 'cancelled'
@@ -712,17 +801,48 @@ class Order extends BaseModel
                     return false;
                 }
 
-                $stockStmt = $this->db->prepare(
-                    "UPDATE products
-                    SET stock = stock + :quantity
-                    WHERE id = :id"
-                );
-
+                // Hoàn lại tồn kho
                 foreach ($items as $item) {
-                    $stockStmt->execute([
-                        'quantity' => (int) $item['quantity'],
-                        'id' => (int) $item['product_id']
-                    ]);
+
+                    $productId = (int) $item['product_id'];
+                    $quantity = (int) $item['quantity'];
+
+                    if ($item['variant_id'] !== null) {
+
+                        // Sản phẩm có biến thể
+                        $restoreStmt = $this->db->prepare(
+                            "UPDATE product_variants
+                            SET stock = stock + :quantity
+                            WHERE id = :variant_id
+                            AND product_id = :product_id"
+                        );
+
+                        $restoreStmt->execute([
+                            'quantity' => $quantity,
+                            'variant_id' => (int) $item['variant_id'],
+                            'product_id' => $productId
+                        ]);
+
+                    } else {
+
+                        // Sản phẩm không có biến thể
+                        $restoreStmt = $this->db->prepare(
+                            "UPDATE products
+                            SET stock = stock + :quantity
+                            WHERE id = :product_id"
+                        );
+
+                        $restoreStmt->execute([
+                            'quantity' => $quantity,
+                            'product_id' => $productId
+                        ]);
+                    }
+
+                    if ($restoreStmt->rowCount() !== 1) {
+                        throw new \RuntimeException(
+                            'Không thể hoàn kho sản phẩm ID: ' . $productId
+                        );
+                    }
                 }
 
             } else {
@@ -758,7 +878,6 @@ class Order extends BaseModel
             throw $e;
         }
     }
-
 
 
 

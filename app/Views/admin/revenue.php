@@ -32,6 +32,10 @@
             👥 Quản lý người dùng
         </a>
 
+        <a href="/admin/inventory">
+            📦 Thống kê tồn kho
+        </a>
+
         <hr>
 
         <a href="/">

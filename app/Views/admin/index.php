@@ -32,6 +32,10 @@
             👥 Quản lý người dùng
         </a>
 
+        <a href="/admin/inventory">
+            📦 Thống kê tồn kho
+        </a>
+
         <hr>
 
         <a href="/">
@@ -342,7 +346,6 @@
 .admin-sidebar a.active {
     background: #ffc107;
     color: #212529;
-    font-weight: 600;
 }
 
 .admin-sidebar hr {

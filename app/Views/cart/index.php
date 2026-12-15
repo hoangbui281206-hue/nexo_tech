@@ -3,143 +3,6 @@ declare(strict_types=1);
 // checkoutForm
 $total = 0;
 ?>
-
-<style>
-/* =====================================
-   CART - NEXO TECH
-===================================== */
-
-.cart-page {
-    color: #212529;
-}
-
-.cart-page .card {
-    border: none;
-    border-radius: 14px;
-    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
-}
-
-.cart-heading {
-    background: linear-gradient(135deg, #171c24, #26384d);
-    color: white;
-    padding: 28px;
-    border-radius: 16px;
-}
-
-.cart-heading p {
-    color: #b8c5d3;
-}
-
-.cart-product {
-    padding: 20px;
-    border-bottom: 1px solid #eee;
-}
-
-.cart-product:last-child {
-    border-bottom: none;
-}
-
-.cart-product-image {
-    width: 90px;
-    height: 90px;
-    border-radius: 12px;
-    background: #f8f9fa;
-    object-fit: contain;
-    padding: 5px;
-}
-
-.cart-product-placeholder {
-    width: 90px;
-    height: 90px;
-    border-radius: 12px;
-    background: #f1f5f9;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #94a3b8;
-    font-size: 35px;
-}
-
-.cart-price {
-    color: #dc3545;
-    font-weight: 800;
-}
-
-.cart-quantity {
-    width: 75px;
-    text-align: center;
-}
-
-.cart-summary {
-    position: sticky;
-    top: 100px;
-}
-
-.cart-summary-title {
-    font-weight: 700;
-    font-size: 19px;
-}
-
-.cart-total {
-    background: #f8f9fa;
-    border-radius: 12px;
-    padding: 18px;
-}
-
-.cart-total-price {
-    font-size: 25px;
-    font-weight: 800;
-    color: #dc3545;
-}
-
-.cart-empty {
-    text-align: center;
-    padding: 65px 20px;
-}
-
-.cart-empty-icon {
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    background: #eaf7fc;
-    color: #0dcaf0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 45px;
-    margin: 0 auto 20px;
-}
-
-.cart-page .btn {
-    transition: 0.2s;
-}
-
-.cart-page .btn:hover {
-    transform: translateY(-2px);
-}
-
-@media (max-width: 768px) {
-    .cart-heading {
-        padding: 20px;
-    }
-
-    .cart-summary {
-        position: static;
-    }
-
-    .cart-product {
-        padding: 15px;
-    }
-
-    .cart-product-image,
-    .cart-product-placeholder {
-        width: 70px;
-        height: 70px;
-    }
-}
-</style>
-
-
 <div class="cart-page">
 
     <!-- HEADER -->
@@ -339,7 +202,7 @@ $total = 0;
                                     <input
                                         type="hidden"
                                         name="product_id"
-                                        value="<?= (int) $id ?>"
+                                        value="<?= htmlspecialchars((string) $id) ?>"
                                     >
 
                                     <label class="small text-muted">
@@ -378,7 +241,7 @@ $total = 0;
                                     <input
                                         type="hidden"
                                         name="product_id"
-                                        value="<?= (int) $id ?>"
+                                        value="<?= htmlspecialchars((string) $id) ?>"
                                     >
 
                                     <button
@@ -779,3 +642,138 @@ if (checkoutForm) {
     });
 }});
 </script>
+
+<style>
+/* =====================================
+   CART - NEXO TECH
+===================================== */
+
+.cart-page {
+    color: #212529;
+}
+
+.cart-page .card {
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 3px 18px rgba(0,0,0,0.055);
+}
+
+.cart-heading {
+    background: linear-gradient(135deg, #171c24, #26384d);
+    color: white;
+    padding: 28px;
+    border-radius: 16px;
+}
+
+.cart-heading p {
+    color: #b8c5d3;
+}
+
+.cart-product {
+    padding: 20px;
+    border-bottom: 1px solid #eee;
+}
+
+.cart-product:last-child {
+    border-bottom: none;
+}
+
+.cart-product-image {
+    width: 90px;
+    height: 90px;
+    border-radius: 12px;
+    background: #f8f9fa;
+    object-fit: contain;
+    padding: 5px;
+}
+
+.cart-product-placeholder {
+    width: 90px;
+    height: 90px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 35px;
+}
+
+.cart-price {
+    color: #dc3545;
+    font-weight: 800;
+}
+
+.cart-quantity {
+    width: 75px;
+    text-align: center;
+}
+
+.cart-summary {
+    position: sticky;
+    top: 100px;
+}
+
+.cart-summary-title {
+    font-weight: 700;
+    font-size: 19px;
+}
+
+.cart-total {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.cart-total-price {
+    font-size: 25px;
+    font-weight: 800;
+    color: #dc3545;
+}
+
+.cart-empty {
+    text-align: center;
+    padding: 65px 20px;
+}
+
+.cart-empty-icon {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: #eaf7fc;
+    color: #0dcaf0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+    margin: 0 auto 20px;
+}
+
+.cart-page .btn {
+    transition: 0.2s;
+}
+
+.cart-page .btn:hover {
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .cart-heading {
+        padding: 20px;
+    }
+
+    .cart-summary {
+        position: static;
+    }
+
+    .cart-product {
+        padding: 15px;
+    }
+
+    .cart-product-image,
+    .cart-product-placeholder {
+        width: 70px;
+        height: 70px;
+    }
+}
+</style>

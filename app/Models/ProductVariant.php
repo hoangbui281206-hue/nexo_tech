@@ -262,4 +262,78 @@ class ProductVariant extends BaseModel
 
         return (int) $stmt->fetchColumn();
     }
+
+    
+    /**
+     * Thống kê tổng quan tồn kho
+     */
+    public function getInventoryStats(): array
+    {
+        $sql = "
+            SELECT
+                COUNT(*) AS total_variants,
+                COALESCE(SUM(stock), 0) AS total_stock,
+                SUM(CASE WHEN stock BETWEEN 1 AND 10 THEN 1 ELSE 0 END) AS low_stock,
+                SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS out_of_stock
+            FROM product_variants
+            WHERE status = 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+
+        return $stmt->fetch() ?: [];
+    }
+
+    /**
+     * Lấy danh sách tồn kho
+     */
+    public function getInventoryList(
+        string $keyword = '',
+        string $filter = ''
+    ): array {
+        $sql = "
+            SELECT
+                pv.id,
+                pv.product_id,
+                pv.color,
+                pv.ram,
+                pv.storage,
+                pv.stock,
+                pv.status,
+                p.name AS product_name
+            FROM product_variants pv
+            LEFT JOIN products p ON pv.product_id = p.id
+            WHERE pv.status = 1
+        ";
+
+        $params = [];
+
+        if ($keyword !== '') {
+            $sql .= " AND (
+                p.name LIKE :keyword
+                OR pv.color LIKE :keyword
+                OR pv.ram LIKE :keyword
+                OR pv.storage LIKE :keyword
+            )";
+
+            $params['keyword'] = '%' . $keyword . '%';
+        }
+
+        if ($filter === 'low') {
+            $sql .= " AND pv.stock BETWEEN 1 AND 10";
+        } elseif ($filter === 'out') {
+            $sql .= " AND pv.stock = 0";
+        } elseif ($filter === 'available') {
+            $sql .= " AND pv.stock > 10";
+        }
+
+        $sql .= " ORDER BY pv.stock ASC, pv.id DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
 }
