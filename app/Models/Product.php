@@ -22,6 +22,7 @@ class Product extends BaseModel
         return $stmt->fetchAll();
     }
 
+    
     /**
      * Tìm kiếm và lọc sản phẩm
      */
@@ -31,10 +32,31 @@ class Product extends BaseModel
         ?float $minPrice = null,
         ?float $maxPrice = null
     ): array {
+
+        // Tính tổng tồn kho thực tế của sản phẩm
+        $totalStockSql = "
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM product_variants pv_check
+                    WHERE pv_check.product_id = p.id
+                )
+                THEN COALESCE((
+                    SELECT SUM(pv.stock)
+                    FROM product_variants pv
+                    WHERE pv.product_id = p.id
+                    AND pv.status = 1
+                ), 0)
+                ELSE p.stock
+            END
+        ";
+
         $sql = "
-            SELECT *
-            FROM products
-            WHERE status = 1
+            SELECT
+                p.*,
+                ($totalStockSql) AS total_stock
+            FROM products p
+            WHERE p.status = 1
         ";
 
         $params = [];
@@ -42,7 +64,7 @@ class Product extends BaseModel
         // Tìm kiếm theo tên
         if ($keyword !== '') {
             $sql .= "
-                AND name LIKE :keyword
+                AND p.name LIKE :keyword
             ";
 
             $params['keyword'] = '%' . $keyword . '%';
@@ -51,14 +73,21 @@ class Product extends BaseModel
         // Lọc sản phẩm còn hàng
         if ($stock === 'in_stock') {
             $sql .= "
-                AND stock > 0
+                AND ($totalStockSql) > 0
+            ";
+        }
+
+        // Lọc sản phẩm hết hàng
+        if ($stock === 'out_of_stock') {
+            $sql .= "
+                AND ($totalStockSql) <= 0
             ";
         }
 
         // Lọc giá thấp nhất
         if ($minPrice !== null && $minPrice > 0) {
             $sql .= "
-                AND price >= :min_price
+                AND p.price >= :min_price
             ";
 
             $params['min_price'] = $minPrice;
@@ -67,22 +96,22 @@ class Product extends BaseModel
         // Lọc giá cao nhất
         if ($maxPrice !== null && $maxPrice > 0) {
             $sql .= "
-                AND price <= :max_price
+                AND p.price <= :max_price
             ";
 
             $params['max_price'] = $maxPrice;
         }
 
         $sql .= "
-            ORDER BY id DESC
+            ORDER BY p.id DESC
         ";
 
         $stmt = $this->db->prepare($sql);
-
         $stmt->execute($params);
 
         return $stmt->fetchAll();
     }
+
 
     /**
      * Lấy tất cả sản phẩm dành cho Admin
